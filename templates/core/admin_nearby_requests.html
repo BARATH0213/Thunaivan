@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Nearby Help Monitor &amp; Configuration – Admin Portal{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='nearby' %}
+
+    <div class="row g-4 mb-4">
+        <!-- Waiting Period Configuration (Max Radius Strictly Capped at 10 KM) -->
+        <div class="col-lg-5">
+            <div class="th-card p-4 h-100">
+                <span class="badge bg-primary-subtle text-primary mb-2">Business Rule Enforcement</span>
+                <h2 class="h5 fw-bold mb-1">Nearby Radius &amp; Waiting Period</h2>
+                <p class="small text-muted mb-3">
+                    Search follows strictly <strong>5 KM &rarr; 7 KM &rarr; 10 KM</strong>. Administrators may adjust the waiting period before expansion, while maximum radius is permanently capped at <strong>10 KM</strong>.
+                </p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if config_form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ config_form.non_field_errors|striptags }}</div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="{{ config_form.expansion_wait_minutes.id_for_label }}">{{ config_form.expansion_wait_minutes.label }}</label>
+                        {{ config_form.expansion_wait_minutes }}
+                        {% if config_form.expansion_wait_minutes.errors %}<div class="text-danger small mt-1">{{ config_form.expansion_wait_minutes.errors|striptags }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="{{ config_form.max_radius_km.id_for_label }}">{{ config_form.max_radius_km.label }}</label>
+                        {{ config_form.max_radius_km }}
+                        <div class="form-text small">Hard limit: cannot exceed 10 KM.</div>
+                        {% if config_form.max_radius_km.errors %}<div class="text-danger small mt-1">{{ config_form.max_radius_km.errors|striptags }}</div>{% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-th-primary btn-sm px-4">Save Configuration</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="th-card p-4 h-100 d-flex flex-column justify-content-center" style="background:linear-gradient(135deg,#ffffff,#eef2ff);">
+                <h2 class="h5 fw-bold mb-2">Controlled Search Governance</h2>
+                <ul class="small text-muted mb-0 d-grid gap-2 ps-3">
+                    <li>All new Nearby Help requests begin exclusively at <strong>5 KM</strong>.</li>
+                    <li>If zero helpers respond after the configured waiting window (<strong>{{ config.expansion_wait_minutes }} min</strong>), requesters may manually confirm expansion to <strong>7 KM</strong> and then <strong>10 KM</strong>.</li>
+                    <li>Notifications never include exact GPS coordinates and never duplicate alerts to already-notified helpers.</li>
+                    <li>This admin monitor shows general area locations only.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nearby Help Requests Monitor Table -->
+    <div class="th-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0">Nearby Help Requests Activity</h2>
+            <form method="get" class="d-flex gap-2">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All Statuses</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead>
+                    <tr>
+                        <th>Request</th>
+                        <th>General Location</th>
+                        <th>Radius</th>
+                        <th>Notified</th>
+                        <th>Responses</th>
+                        <th>Expansion History</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in page_obj %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'requests:detail' req.pk %}" class="fw-semibold text-decoration-none">{{ req.title|truncatechars:40 }}</a>
+                                <div class="small text-muted">{{ req.category.name }} &middot; @{{ req.seeker.username }}</div>
+                            </td>
+                            <td class="small">{{ req.location|default:req.country|default:'Unspecified' }}</td>
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary border">{{ req.search_radius_km }} KM</span>
+                                {% if req.max_radius_reached %}<div class="text-muted" style="font-size:0.72rem;">Max Reached</div>{% endif %}
+                            </td>
+                            <td class="fw-semibold">{{ req.helpers_notified_count }}</td>
+                            <td class="fw-semibold">{{ req.responses_count }}</td>
+                            <td class="small">
+                                {% if req.expansion_history %}
+                                    {% for step in req.expansion_history %}
+                                        <div>Stage {{ step.stage }} ({{ step.radius_km }} KM): +{{ step.newly_notified }}</div>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="text-muted">Initial 5 KM</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span></td>
+                            <td class="small text-muted">{{ req.created_at|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="8" class="text-center text-muted py-4">No Nearby Help requests recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

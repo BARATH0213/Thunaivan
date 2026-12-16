@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Community Board – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+    <div class="th-card p-4 p-lg-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#eef2ff);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-primary-subtle text-primary border mb-2"><i class="bi bi-people-fill me-1"></i>Requests &amp; Helpers Overview</span>
+                <h1 class="h2 fw-bold mb-1">THUNAIVAN Community Board</h1>
+                <p class="text-muted mb-0">
+                    Browse open community help requests alongside available members ready to support across categories.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="th-btn-pair">
+                    <a href="{% url 'requests:browse' %}" class="btn btn-th-primary"><i class="bi bi-compass me-1"></i>Explore All Requests</a>
+                    <a href="{% url 'accounts:helpers_directory' %}" class="btn btn-th-outline"><i class="bi bi-people me-1"></i>Helpers Directory</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="th-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Open Requests Needing Help Now</h2>
+                    <a href="{% url 'requests:offer_help' %}" class="small text-decoration-none">Browse All &rarr;</a>
+                </div>
+                <div class="row g-3">
+                    {% for req in open_requests %}
+                        <div class="col-md-6">
+                            {% include 'partials/request_card.html' with req=req %}
+                        </div>
+                    {% empty %}
+                        <div class="col-12">
+                            <div class="text-center py-4 text-muted small">
+                                No open requests right now. Start a request or check Nearby Help for local coordination.
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="th-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Available Community Helpers</h2>
+                    <a href="{% url 'accounts:helpers_directory' %}" class="small text-decoration-none">Directory &rarr;</a>
+                </div>
+                <div class="d-grid gap-3">
+                    {% for hp in available_helpers %}
+                        <a href="{% url 'accounts:public_profile' hp.user.username %}" class="border rounded-3 p-3 text-decoration-none text-dark d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                {% include 'partials/avatar.html' with profile=hp size='sm' %}
+                                <div class="min-w-0">
+                                    <div class="fw-bold small text-truncate">{{ hp.display_name }}</div>
+                                    <div class="text-muted text-truncate" style="font-size:0.76rem;">
+                                        {{ hp.skills|default:'General Community Support'|truncatechars:42 }}
+                                    </div>
+                                </div>
+                            </div>
+                            {% if hp.nearby_status == 'online' %}
+                                <span class="badge bg-success-subtle text-success border">Online</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark border">Available</span>
+                            {% endif %}
+                        </a>
+                    {% empty %}
+                        <p class="small text-muted mb-0">Registered helpers who enable availability will appear here.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

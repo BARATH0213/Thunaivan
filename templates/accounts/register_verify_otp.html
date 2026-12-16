@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Verify 6-Digit OTP – THUNAIVAN Registration{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="th-card p-4 p-md-5">
+                <div class="otp-steps-bar" aria-label="Registration steps">
+                    <span class="otp-step-pill done">1. Email</span>
+                    <span class="otp-step-pill active">2. Verify OTP</span>
+                    <span class="otp-step-pill">3. Details</span>
+                </div>
+
+                <h1 class="h3 fw-bold mb-1">Enter Verification Code</h1>
+                <p class="text-muted small mb-4">
+                    We sent a 6-digit OTP to <strong>{{ masked_target }}</strong>. The code expires in 5 minutes (maximum 5 attempts).
+                </p>
+
+                <form id="verify-otp-form" method="post" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="otp_code" id="id_otp_code" value="{{ form.otp_code.value|default:'' }}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-block" for="otp-digit-1">{{ form.otp_code.label }}</label>
+                        <div class="otp-digit-grid" role="group" aria-label="Six digit verification code">
+                            <input type="text" size="1" inputmode="numeric" maxlength="1" id="otp-digit-1" class="otp-digit-box" aria-label="OTP digit 1" autocomplete="one-time-code">
+                            <input type="text" size="1" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP digit 2">
+                            <input type="text" size="1" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP digit 3">
+                            <input type="text" size="1" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP digit 4">
+                            <input type="text" size="1" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP digit 5">
+                            <input type="text" size="1" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP digit 6">
+                        </div>
+                        <div class="form-text small mt-2">Tip: You can paste all 6 digits at once into the first box.</div>
+                        {% if form.otp_code.errors %}<div class="text-danger small mt-1">{{ form.otp_code.errors|striptags }}</div>{% endif %}
+                        {% if form.non_field_errors %}<div class="text-danger small mt-1">{{ form.non_field_errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-th-primary w-100 py-2 mb-3">
+                        <i class="bi bi-check2-circle me-2"></i>Verify OTP &amp; Continue
+                    </button>
+                </form>
+
+                <div class="border-top pt-3 d-flex flex-column gap-2 align-items-center text-center">
+                    <span id="resend-timer-text" class="small text-muted" aria-live="polite"></span>
+                    <form method="post" action="{% url 'accounts:register_resend_otp' %}">
+                        {% csrf_token %}
+                        <button type="submit" id="btn-resend-otp" data-wait-seconds="{{ resend_wait_seconds }}" class="btn btn-th-outline btn-sm px-4">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Resend OTP
+                        </button>
+                    </form>
+                    <a href="{% url 'accounts:register' %}" class="small text-decoration-none mt-1">
+                        <i class="bi bi-pencil me-1"></i>Use a different email address
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/otp_registration.js' %}"></script>
+{% endblock %}

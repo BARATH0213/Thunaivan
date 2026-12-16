@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Trust &amp; Safety Dashboard – Admin Portal{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='trust' %}
+
+    <!-- Sub-navigation inside Trust & Safety -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'safety:admin_trust_dashboard' %}" class="btn btn-sm btn-th-primary">Reports Queue</a>
+        {% if can_approve_permanent_ban %}
+            <a href="{% url 'safety:admin_appeals' %}" class="btn btn-sm btn-th-outline">Appeals ({{ stats.appeals_pending }})</a>
+        {% endif %}
+        <a href="{% url 'safety:admin_audit_logs' %}" class="btn btn-sm btn-th-outline">Moderation Audit Logs</a>
+        {% if can_manage_roles %}
+            <a href="{% url 'safety:admin_roles' %}" class="btn btn-sm btn-th-outline">Moderator Roles</a>
+        {% endif %}
+    </div>
+
+    <!-- Fairness Reminder -->
+    <div class="alert alert-light border small mb-4">
+        <i class="bi bi-info-circle text-primary me-1"></i>
+        <strong>Moderation Principles:</strong> A report is never automatic proof of misconduct, multiple reports require independent investigation, suspicious reporting patterns require human review, and ordinary permanent bans require two authorized moderators.
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Total Reports</div>
+                <div class="fs-4 fw-bold text-primary">{{ stats.total_reports }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">New Reports</div>
+                <div class="fs-4 fw-bold text-info">{{ stats.new_reports }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Pending Invest.</div>
+                <div class="fs-4 fw-bold text-warning">{{ stats.pending_investigations }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">High / Critical</div>
+                <div class="fs-4 fw-bold text-danger">{{ stats.high_priority }} / {{ stats.critical_reports }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Restricted / Susp.</div>
+                <div class="fs-4 fw-bold text-dark">{{ stats.temp_restricted }} / {{ stats.suspended_accounts }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Banned / Appeals</div>
+                <div class="fs-4 fw-bold text-danger">{{ stats.banned_accounts }} / {{ stats.appeals_pending }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters & Table -->
+    <div class="th-card p-4">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Incident ID, username, text...">
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="priority" class="form-select form-select-sm">
+                    <option value="">All Priorities</option>
+                    {% for val, label in priority_choices %}
+                        <option value="{{ val }}" {% if priority_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm" title="From date">
+            </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select form-select-sm">
+                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest</option>
+                    <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest</option>
+                    <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority</option>
+                    <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-th-primary btn-sm w-100">Go</button>
+            </div>
+        </form>
+
+        <div class="mb-3">
+            <a href="?suspicious=1" class="btn btn-sm {% if suspicious_only == '1' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                <i class="bi bi-exclamation-diamond me-1"></i>Filter Suspicious Reporting Patterns
+            </a>
+            {% if q or status_filter or priority_filter or suspicious_only %}
+                <a href="{% url 'safety:admin_trust_dashboard' %}" class="btn btn-sm btn-th-outline ms-1">Reset</a>
+            {% endif %}
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead>
+                    <tr>
+                        <th>Incident ID</th>
+                        <th>Reporter</th>
+                        <th>Reported User</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Assigned</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in page_obj %}
+                        <tr>
+                            <td>
+                                <code>{{ r.incident_id }}</code>
+                                {% if r.suspicious_pattern_flag %}
+                                    <span class="badge bg-warning text-dark ms-1" title="Internal suspicious pattern flag">Flagged</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">@{{ r.reporter.username }}</td>
+                            <td class="small fw-semibold">@{{ r.reported_user.username }}</td>
+                            <td class="small">{{ r.get_category_display }}</td>
+                            <td class="small text-muted">{{ r.created_at|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="badge {% if r.priority == 'critical' %}bg-danger{% elif r.priority == 'high' %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %}">
+                                    {{ r.get_priority_display }}
+                                </span>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary border">{{ r.get_status_display }}</span></td>
+                            <td class="small">{{ r.assigned_moderator.username|default:'Unassigned' }}</td>
+                            <td>
+                                {% if can_investigate_reports %}
+                                    <a href="{% url 'safety:admin_report_detail' r.pk %}" class="btn btn-sm btn-th-primary">Investigate</a>
+                                {% else %}
+                                    <span class="small text-muted">Support View Only</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="9" class="text-muted text-center py-4">No safety reports found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

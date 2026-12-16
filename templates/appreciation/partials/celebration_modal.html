@@ -1,0 +1,63 @@
+{% if pending_celebration %}
+<div id="achievement-celebration-overlay"
+     class="celebration-overlay {% if pending_celebration.achievement.level.level_number >= 4 %}celebration-gold{% endif %}"
+     role="dialog" aria-modal="true" aria-labelledby="celebration-title">
+    <div class="celebration-card">
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-3" aria-label="Close" onclick="closeCelebrationModal()"></button>
+
+        <div class="celebration-medal">
+            <i class="bi bi-star-fill"></i>
+        </div>
+
+        <span class="badge bg-warning-subtle text-dark border mb-2">THUNAIVAN STAR – Achievement Unlocked!</span>
+        <h2 id="celebration-title" class="fw-bold mb-1">
+            {{ pending_celebration.achievement.level.title }}
+        </h2>
+        <p class="text-primary fw-semibold mb-2">
+            Congratulations, {{ user.profile.display_name }}! &middot; Level {{ pending_celebration.achievement.level.level_number }}
+        </p>
+
+        <div class="mb-3">
+            <span class="badge-tier badge-tier-{{ pending_celebration.achievement.level.badge_style }}">
+                <i class="bi bi-award-fill"></i>
+                {{ pending_celebration.achievement.contribution_count_at_award }} Verified Contribution{{ pending_celebration.achievement.contribution_count_at_award|pluralize }}
+            </span>
+        </div>
+
+        <p class="text-muted small mb-4" style="white-space: pre-line;">{{ pending_celebration.message }}</p>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a href="{% url 'appreciation:my_impact' %}" class="btn btn-th-primary">
+                <i class="bi bi-trophy me-1"></i>View My Achievement
+            </a>
+            {% if pending_celebration.certificate %}
+                <a href="{% url 'appreciation:download_certificate' pending_celebration.certificate.certificate_id %}" class="btn btn-th-accent">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Download Certificate
+                </a>
+            {% endif %}
+            <button type="button" class="btn btn-th-outline" onclick="shareAchievement('{{ pending_celebration.achievement.level.title|escapejs }}', '{{ pending_celebration.achievement.contribution_count_at_award }}')">
+                <i class="bi bi-share me-1"></i>Share Achievement
+            </button>
+        </div>
+        <div id="share-feedback" class="small text-success mt-2 d-none">Achievement message copied to clipboard!</div>
+    </div>
+</div>
+
+<script>
+function closeCelebrationModal() {
+    var overlay = document.getElementById('achievement-celebration-overlay');
+    if (overlay) overlay.remove();
+}
+function shareAchievement(levelTitle, count) {
+    var text = 'I earned the "' + levelTitle + '" award on THUNAIVAN (துணைவன்) with ' + count + ' verified community helping contributions! Every Help Matters.';
+    if (navigator.share) {
+        navigator.share({ title: 'THUNAIVAN Achievement', text: text, url: window.location.origin }).catch(function () {});
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+            var fb = document.getElementById('share-feedback');
+            if (fb) fb.classList.remove('d-none');
+        });
+    }
+}
+</script>
+{% endif %}

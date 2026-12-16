@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Help Centre – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="text-center mb-4">
+                <span class="badge bg-primary-subtle text-primary mb-2">Support &amp; FAQ</span>
+                <h1 class="fw-bold">THUNAIVAN Help Centre</h1>
+                <p class="text-muted">Quick answers for getting started, Nearby Help, Appreciation certificates, and Safety.</p>
+            </div>
+
+            <div class="accordion shadow-xs rounded-4 overflow-hidden border" id="helpFaq">
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            How do I register with Email OTP?
+                        </button>
+                    </h2>
+                    <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#helpFaq">
+                        <div class="accordion-body text-muted">Click Join THUNAIVAN, enter your email address, enter the 6-digit verification code sent to your inbox within 5 minutes, and complete your profile details.</div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                            How does Nearby Help protect my GPS coordinates?
+                        </button>
+                    </h2>
+                    <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#helpFaq">
+                        <div class="accordion-body text-muted">Your exact coordinates are never shown publicly. Only approximate distance/area is visible until a helper is authorized for the request, and you can stop sharing location anytime.</div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                            Are free and paid help counted equally for THUNAIVAN STAR awards?
+                        </button>
+                    </h2>
+                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#helpFaq">
+                        <div class="accordion-body text-muted">Yes. Every verified completed help counts as 1 contribution regardless of whether it was free or paid. Certificates can be downloaded and verified publicly using their Certificate ID.</div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                            What happens when someone submits a report?
+                        </button>
+                    </h2>
+                    <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#helpFaq">
+                        <div class="accordion-body text-muted">Each report receives an Incident ID (like THU-2026-00001) and goes to the Trust &amp; Safety team for review. A report alone never proves misconduct or triggers an automatic permanent ban.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <a href="{% url 'core:contact' %}" class="btn btn-th-primary">Contact Support</a>
+                <a href="{% url 'safety:centre' %}" class="btn btn-th-outline ms-2">Safety Centre</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

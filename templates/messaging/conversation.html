@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat with {{ other_user.profile.display_name }} – THUNAIVAN{% endblock %}
+{% block body_class %}has-mobile-dock{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="chat-split-shell">
+        <!-- Left Thread List -->
+        <div class="chat-thread-sidebar">
+            <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold small">Conversations</span>
+                <a href="{% url 'messaging:inbox' %}" class="small text-decoration-none">Inbox</a>
+            </div>
+            <form method="get" class="p-2 border-bottom bg-white">
+                <input type="search" name="q" value="{{ q|default:'' }}" class="form-control form-control-sm" placeholder="Filter conversations...">
+            </form>
+            {% for item in conversations %}
+                <a href="{% url 'messaging:conversation' item.connection.pk %}" class="chat-thread-item {% if item.connection.pk == connection.pk %}active{% endif %}">
+                    <div class="d-flex align-items-center gap-2">
+                        {% include 'partials/avatar.html' with profile=item.other_user.profile size='sm' %}
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-1">
+                                <span class="fw-bold small text-truncate">{{ item.other_user.profile.display_name }}</span>
+                                {% if item.unread_count > 0 %}
+                                    <span class="badge rounded-pill bg-danger">{{ item.unread_count }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-primary text-truncate">{{ item.connection.help_request.title }}</div>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+
+        <!-- Active Chat Area + Details -->
+        <div class="bg-white p-3 p-md-4">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                        <div class="d-flex align-items-center gap-3">
+                            {% include 'partials/avatar.html' with profile=other_user.profile size='md' %}
+                            <div>
+                                <h1 class="h5 fw-bold mb-0">
+                                    <a href="{% url 'accounts:public_profile' other_user.username %}" class="text-decoration-none text-dark">{{ other_user.profile.display_name }}</a>
+                                </h1>
+                                <small class="text-muted">Request: <a href="{% url 'requests:detail' connection.help_request.pk %}">{{ connection.help_request.title }}</a></small>
+                            </div>
+                        </div>
+                        <span class="badge {{ connection.help_request.status_badge_class }}">{{ connection.help_request.get_status_display }}</span>
+                    </div>
+
+                    <div id="chat-window" class="chat-window rounded-3 border mb-3 d-flex flex-column gap-3">
+                        {% for msg in chat_messages %}
+                            <div class="d-flex flex-column {% if msg.sender == user %}align-items-end{% else %}align-items-start{% endif %}">
+                                <div class="chat-bubble {% if msg.sender == user %}chat-bubble-sent{% else %}chat-bubble-received{% endif %}">
+                                    <div class="small mb-1" style="white-space: pre-line;">{{ msg.content }}</div>
+                                    <div class="opacity-75" style="font-size: 0.72rem;">
+                                        {{ msg.sender.profile.display_name }} &middot; {{ msg.created_at|date:"M d, H:i" }}
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted text-center my-auto small">No messages yet. Say hello and coordinate how you'll work together!</p>
+                        {% endfor %}
+                    </div>
+
+                    <form id="chat-form" method="post">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            {{ form.content }}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Tip: Press Ctrl+Enter to send</small>
+                            <button type="submit" class="btn btn-th-primary px-4">
+                                <i class="bi bi-send me-1"></i>Send Message
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <h2 class="h6 fw-bold mb-3">Request Progress</h2>
+                        <p class="small text-muted mb-3">
+                            Status: <span class="badge {{ connection.help_request.status_badge_class }}">{{ connection.help_request.get_status_display }}</span>
+                        </p>
+
+                        {% if connection.help_request.status == 'helper_selected' or connection.help_request.status == 'helper_accepted' %}
+                            <form method="post" action="{% url 'requests:update_status' connection.help_request.pk %}" class="mb-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="in_progress">
+                                <button type="submit" class="btn btn-outline-primary btn-sm w-100">Mark In Progress</button>
+                            </form>
+                        {% endif %}
+
+                        {% if user == connection.seeker and connection.help_request.status in 'helper_selected,helper_accepted,in_progress' %}
+                            <form method="post" action="{% url 'requests:update_status' connection.help_request.pk %}" class="mb-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="completed">
+                                <button type="submit" class="btn btn-success btn-sm w-100" data-confirm="Mark this help request as Completed?">Mark Request Completed</button>
+                            </form>
+                        {% endif %}
+
+                        {% if user == connection.seeker and not connection.help_request.requester_confirmed_completion and connection.help_request.status not in 'cancelled,expired' %}
+                            <form method="post" action="{% url 'requests:confirm_completion' connection.help_request.pk %}" class="mb-2">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success btn-sm w-100">Confirm Assistance Received</button>
+                            </form>
+                        {% elif user == connection.helper and not connection.help_request.helper_confirmed_completion and connection.help_request.status not in 'cancelled,expired' %}
+                            <form method="post" action="{% url 'requests:confirm_completion' connection.help_request.pk %}" class="mb-2">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success btn-sm w-100">Confirm Assistance Provided</button>
+                            </form>
+                        {% endif %}
+
+                        {% if connection.help_request.status == 'completed' %}
+                            {% if not user_has_reviewed %}
+                                <a href="{% url 'reviews:leave' connection.pk %}" class="btn btn-th-accent btn-sm w-100">
+                                    <i class="bi bi-star-fill me-1"></i>Rate {{ other_user.profile.display_name }}
+                                </a>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success w-100 py-2">You reviewed this connection</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 rounded-3 safety-banner small mb-3">
+                        <strong>Stay Safe:</strong> Keep communication inside THUNAIVAN. Never share passwords or financial details.
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'safety:report_user' %}?user_id={{ other_user.pk }}&request_id={{ connection.help_request.pk }}" class="btn btn-outline-danger btn-sm w-100">
+                            <i class="bi bi-flag me-1"></i>Report User
+                        </a>
+                        <form method="post" action="{% url 'safety:block_user' other_user.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'messaging:inbox' %}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                                <i class="bi bi-slash-circle me-1"></i>Block User
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

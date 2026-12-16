@@ -1,0 +1,4 @@
+New User Registered on THUNAIVAN
+User ID: #{{ new_user.pk }}
+Full Name: {{ new_user.get_full_name|default:new_user.username }}
+Email: {{ new_user.email }}

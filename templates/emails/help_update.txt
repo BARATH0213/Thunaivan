@@ -1,0 +1,5 @@
+Hello {{ display_name }},
+
+{{ summary_text }}
+
+Sign in to your THUNAIVAN dashboard to view full details.

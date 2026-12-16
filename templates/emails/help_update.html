@@ -1,0 +1,6 @@
+{% extends 'emails/base_email.html' %}
+{% block email_body %}
+<p>Hello <strong>{{ display_name }}</strong>,</p>
+<p>{{ summary_text }}</p>
+<p style="font-size:12px;color:#64748b;">Sign in to your THUNAIVAN dashboard to view full details.</p>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Registration Details: {{ target_user.profile.display_name }} – Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='users' %}
+
+    <div class="th-card p-4 p-md-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Registration Details (#{{ target_user.pk }})</h3>
+                <p class="text-muted small mb-0">Complete verified registration record for {{ target_user.profile.display_name }}.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'accounts:public_profile' target_user.username %}" class="btn btn-th-outline btn-sm">Open Public Profile</a>
+                <a href="{% url 'core:admin_users' %}" class="btn btn-outline-secondary btn-sm">Back to Users</a>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 h-100">
+                    <h6 class="fw-bold text-primary mb-3">Account &amp; Verification</h6>
+                    <ul class="list-unstyled small d-grid gap-2 mb-0">
+                        <li><strong>User ID:</strong> #{{ target_user.pk }}</li>
+                        <li><strong>Full Name:</strong> {{ target_user.profile.display_name }}</li>
+                        <li><strong>Username:</strong> @{{ target_user.username }}</li>
+                        <li><strong>Email Address:</strong> {{ target_user.email|default:'—' }}</li>
+                        <li><strong>Mobile Number:</strong> {{ target_user.profile.mobile_number|default:'—' }}</li>
+                        <li>
+                            <strong>Mobile Verification:</strong>
+                            {% if target_user.profile.mobile_verified %}
+                                <span class="badge bg-success">Verified</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Not Verified</span>
+                            {% endif %}
+                        </li>
+                        <li>
+                            <strong>Account Status:</strong>
+                            {% if target_user.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Blocked</span>
+                            {% endif %}
+                        </li>
+                        <li><strong>Registered On:</strong> {{ target_user.date_joined|date:"M d, Y H:i" }}</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 h-100">
+                    <h6 class="fw-bold text-primary mb-3">Location &amp; Community Details</h6>
+                    <ul class="list-unstyled small d-grid gap-2 mb-0">
+                        <li><strong>Country:</strong> {{ target_user.profile.country|default:'—' }}</li>
+                        <li><strong>State / Province:</strong> {{ target_user.profile.state|default:'—' }}</li>
+                        <li><strong>City:</strong> {{ target_user.profile.city|default:'—' }}</li>
+                        <li><strong>Skills:</strong> {{ target_user.profile.skills|default:'—' }}</li>
+                        <li><strong>Interests:</strong> {{ target_user.profile.interests|default:'—' }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {% if target_user != user %}
+            <hr class="my-4">
+            <form method="post" action="{% url 'core:admin_toggle_user' target_user.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn {% if target_user.is_active %}btn-danger{% else %}btn-success{% endif %}">
+                    {% if target_user.is_active %}Block User{% else %}Activate User{% endif %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

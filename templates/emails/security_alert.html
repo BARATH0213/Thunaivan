@@ -1,0 +1,7 @@
+{% extends 'emails/base_email.html' %}
+{% block email_body %}
+<p>Hello <strong>{{ display_name }}</strong>,</p>
+<p><strong>{{ alert_title }}</strong></p>
+<p>{{ alert_details }}</p>
+<p>Visit the THUNAIVAN Safety Centre if you need to review account activity or submit an appeal.</p>
+{% endblock %}

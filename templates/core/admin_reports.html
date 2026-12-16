@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Safety Reports – Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='reports' %}
+
+    <div class="th-card p-4">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">All Report Statuses</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-th-primary">Filter</button>
+            </div>
+        </form>
+
+        {% for rep in page_obj %}
+            <div class="border rounded-3 p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="badge bg-danger me-2">{{ rep.get_reason_display }}</span>
+                        <span class="badge bg-light text-dark border">{{ rep.get_status_display }}</span>
+                        <span class="small text-muted ms-2">Reported by @{{ rep.reporter.username }} &middot; {{ rep.created_at|date:"M d, Y H:i" }}</span>
+                    </div>
+                </div>
+                <p class="mb-2 small">
+                    <strong>Target:</strong>
+                    {% if rep.reported_request %}
+                        Help Request <a href="{% url 'requests:detail' rep.reported_request.pk %}">"{{ rep.reported_request.title }}"</a> (by @{{ rep.reported_request.seeker.username }})
+                    {% elif rep.reported_user %}
+                        User <a href="{% url 'accounts:public_profile' rep.reported_user.username %}">@{{ rep.reported_user.username }}</a>
+                    {% endif %}
+                </p>
+                <p class="mb-3">{{ rep.details }}</p>
+
+                <form method="post" action="{% url 'core:admin_update_report' rep.pk %}" class="row g-2 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-md-5">
+                        <input type="text" name="admin_notes" value="{{ rep.admin_notes }}" class="form-control form-control-sm" placeholder="Moderator notes...">
+                    </div>
+                    <div class="col-auto d-flex flex-wrap gap-2">
+                        <button type="submit" name="action" value="resolve" class="btn btn-sm btn-success">Mark Resolved</button>
+                        <button type="submit" name="action" value="dismiss" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+                        {% if rep.reported_request and rep.reported_request.is_active %}
+                            <button type="submit" name="action" value="hide_request" class="btn btn-sm btn-danger" data-confirm="Hide this request from public view?">Hide Request</button>
+                        {% endif %}
+                        <button type="submit" name="action" value="suspend_user" class="btn btn-sm btn-outline-danger" data-confirm="Suspend this user account?">Suspend User</button>
+                    </div>
+                </form>
+            </div>
+        {% empty %}
+            <p class="text-muted text-center mb-0">No safety reports matching your filter.</p>
+        {% endfor %}
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

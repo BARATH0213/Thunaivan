@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Helper Nearby Availability – THUNAIVAN{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+    #helper-location-map {
+        height: 300px;
+        border-radius: 0.75rem;
+        border: 1px solid #cbd5e1;
+        z-index: 1;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="th-card p-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="fw-bold mb-1">Helper Nearby Availability Settings</h2>
+                        <p class="text-muted small mb-0">Opt in to receive notifications when someone nearby needs help in your preferred categories.</p>
+                    </div>
+                    <a href="{% url 'requests:nearby_hub' %}" class="btn btn-outline-secondary btn-sm">Nearby Help Hub</a>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+                    {{ form.latitude }}
+                    {{ form.longitude }}
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-12 d-flex flex-wrap gap-4">
+                            <div class="form-check form-switch">
+                                {{ form.is_available_for_nearby_help }}
+                                <label class="form-check-label fw-bold" for="{{ form.is_available_for_nearby_help.id_for_label }}">
+                                    {{ form.is_available_for_nearby_help.label }}
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                {{ form.nearby_notifications_enabled }}
+                                <label class="form-check-label fw-semibold" for="{{ form.nearby_notifications_enabled.id_for_label }}">
+                                    {{ form.nearby_notifications_enabled.label }}
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.nearby_status.id_for_label }}">{{ form.nearby_status.label }}</label>
+                            {{ form.nearby_status }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.service_radius_km.id_for_label }}">{{ form.service_radius_km.label }}</label>
+                            {{ form.service_radius_km }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.preferred_service_area.id_for_label }}">{{ form.preferred_service_area.label }}</label>
+                            {{ form.preferred_service_area }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold d-block">{{ form.preferred_service_categories.label }}</label>
+                        <div class="row g-2">
+                            {% for checkbox in form.preferred_service_categories %}
+                                <div class="col-sm-6 col-md-4">
+                                    <div class="form-check">
+                                        {{ checkbox.tag }}
+                                        <label class="form-check-label small" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3 mb-4 bg-light">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-0">Your Service Location (Never Shared Publicly)</h6>
+                                <small class="text-muted">Detect GPS or click on the map to set your service area. Updated only when you choose.</small>
+                            </div>
+                            <button type="button" id="btn-helper-gps" class="btn btn-th-primary btn-sm">
+                                <i class="bi bi-crosshair me-1"></i>Detect My Location
+                            </button>
+                        </div>
+
+                        <div id="helper-gps-status" class="alert alert-info py-2 px-3 small mb-2 d-none"></div>
+                        <div class="row g-3 mb-2">
+                            <div class="col-lg-6">
+                                <div class="small fw-semibold text-secondary mb-1"><i class="bi bi-geo-alt-fill text-primary me-1"></i>Interactive Pin &amp; Service Radius</div>
+                                <div id="helper-location-map"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-semibold text-secondary"><i class="bi bi-map-fill text-success me-1"></i>Google Maps View</span>
+                                    <a id="helper-google-open-link" href="{% if profile.has_valid_coordinates %}https://www.google.com/maps?q={{ profile.latitude }},{{ profile.longitude }}{% else %}#{% endif %}" target="_blank" rel="noopener noreferrer" class="small text-decoration-none {% if not profile.has_valid_coordinates %}disabled{% endif %}">Open in Google Maps <i class="bi bi-box-arrow-up-right"></i></a>
+                                </div>
+                                <div id="helper-google-placeholder" class="th-gmaps-placeholder {% if profile.has_valid_coordinates %}d-none{% endif %}">
+                                    <i class="bi bi-geo-alt fs-3 text-muted mb-1"></i>
+                                    <span class="small text-muted">Click <strong>Detect My Location</strong> or click on the pin map to preview on Google Maps.</span>
+                                </div>
+                                <iframe id="helper-google-map-frame"
+                                        class="th-gmaps-frame {% if not profile.has_valid_coordinates %}d-none{% endif %}"
+                                        src="{% if profile.has_valid_coordinates %}https://maps.google.com/maps?q={{ profile.latitude }},{{ profile.longitude }}&z=16&output=embed{% endif %}"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer-when-downgrade"
+                                        title="Service Location on Google Maps"></iframe>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center small text-muted">
+                            <span id="helper-coords-display">
+                                {% if profile.has_valid_coordinates %}
+                                    Saved coordinates: {{ profile.latitude }}, {{ profile.longitude }}
+                                    {% if profile.location_updated_at %}(Updated {{ profile.location_updated_at|timesince }} ago){% endif %}
+                                {% else %}
+                                    No service coordinates saved yet.
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div class="form-check mt-3">
+                            {{ form.share_approx_location_on_map }}
+                            <label class="form-check-label small" for="{{ form.share_approx_location_on_map.id_for_label }}">
+                                {{ form.share_approx_location_on_map.label }}
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <button type="submit" class="btn btn-th-primary px-4">Save Nearby Settings</button>
+                    </div>
+                </form>
+
+                {% if profile.has_valid_coordinates or profile.is_available_for_nearby_help %}
+                    <hr class="my-4">
+                    <form method="post" action="{% url 'accounts:nearby_clear_location' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Disable nearby help and delete your saved coordinates?">
+                            <i class="bi bi-trash me-1"></i>Disable Nearby Help &amp; Delete Saved Location
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'js/nearby.js' %}?v=20261216c"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    window.ThunaivanNearby.initPickerMap({
+        mapId: 'helper-location-map',
+        latInputId: 'id_latitude',
+        lngInputId: 'id_longitude',
+        radiusSelectId: 'id_service_radius_km',
+        detectBtnId: 'btn-helper-gps',
+        statusElId: 'helper-gps-status',
+        coordsDisplayId: 'helper-coords-display',
+        googleFrameId: 'helper-google-map-frame',
+        googlePlaceholderId: 'helper-google-placeholder',
+        googleOpenLinkId: 'helper-google-open-link',
+        showRadiusCircle: true,
+        requireConfirm: false
+    });
+});
+</script>
+{% endblock %}

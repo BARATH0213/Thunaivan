@@ -1,0 +1,563 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ help_request.title }} – THUNAIVAN{% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block extra_css %}
+{% if can_view_exact_location %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+    #readonly-nearby-map {
+        height: 300px;
+        border-radius: 0.75rem;
+        border: 1px solid #cbd5e1;
+        z-index: 1;
+    }
+</style>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <!-- Main Request Details -->
+        <div class="col-lg-8">
+            <div class="th-card p-4 p-md-5 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-light text-dark border"><i class="bi {{ help_request.category.icon|default:'bi-grid' }} me-1 text-primary"></i>{{ help_request.category.name }}</span>
+                        <span class="badge bg-info-subtle text-dark border">{{ help_request.get_service_type_display }}</span>
+                        <span class="badge bg-light text-secondary border">{{ help_request.get_help_mode_display }}</span>
+                        <span class="badge {{ help_request.status_badge_class }}">{{ help_request.get_status_display }}</span>
+                        {% if help_request.is_nearby_request %}
+                            <span class="badge bg-warning-subtle text-dark border"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Nearby Help ({{ help_request.search_radius_km }} KM)</span>
+                        {% endif %}
+                        {% if not help_request.is_active %}
+                            <span class="badge bg-danger">Removed by Moderator</span>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">Posted {{ help_request.created_at|date:"M d, Y" }}</small>
+                </div>
+
+                <h1 class="h2 fw-bold mb-3">{{ help_request.title }}</h1>
+                <p class="mb-4" style="white-space: pre-line;">{{ help_request.description }}</p>
+
+                {% if help_request.attachment %}
+                    <div class="p-3 rounded-3 bg-light border mb-4 d-flex justify-content-between align-items-center gap-2">
+                        <span class="small fw-semibold"><i class="bi bi-paperclip me-2 text-primary"></i>Uploaded Request Attachment</span>
+                        <a href="{{ help_request.attachment.url }}" target="_blank" rel="noopener" class="btn btn-th-outline btn-sm">View File</a>
+                    </div>
+                {% endif %}
+
+                <!-- Visual Request Progress Timeline -->
+                <div class="p-3 rounded-3 bg-light border mb-4">
+                    <div class="small fw-bold text-muted mb-3">Request Progress</div>
+                    <div class="status-timeline">
+                        <div class="timeline-step {% if help_request.status == 'open' %}active{% else %}done{% endif %}">
+                            <div class="timeline-dot">1</div>
+                            <div class="small fw-semibold">Posted</div>
+                        </div>
+                        <div class="timeline-step {% if help_request.status == 'offers_received' or help_request.status == 'helpers_notified' %}active{% elif help_request.status in 'helper_selected,helper_accepted,in_progress,completed' %}done{% endif %}">
+                            <div class="timeline-dot">2</div>
+                            <div class="small fw-semibold">Offers / Alerts</div>
+                        </div>
+                        <div class="timeline-step {% if help_request.status == 'helper_selected' or help_request.status == 'helper_accepted' or help_request.status == 'in_progress' %}active{% elif help_request.status == 'completed' %}done{% endif %}">
+                            <div class="timeline-dot">3</div>
+                            <div class="small fw-semibold">Connected</div>
+                        </div>
+                        <div class="timeline-step {% if help_request.status == 'completed' %}done active{% endif %}">
+                            <div class="timeline-dot"><i class="bi bi-check-lg"></i></div>
+                            <div class="small fw-semibold">Completed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 small text-muted pt-3 border-top">
+                    {% if help_request.country %}
+                        <span><i class="bi bi-globe2 me-1"></i>{{ help_request.country }}</span>
+                    {% endif %}
+                    {% if help_request.location %}
+                        <span><i class="bi bi-geo-alt me-1"></i>{{ help_request.location }}</span>
+                    {% endif %}
+                    {% if help_request.preferred_language %}
+                        <span><i class="bi bi-translate me-1"></i>{{ help_request.preferred_language }}</span>
+                    {% endif %}
+                    <span><i class="bi bi-clock me-1"></i>Urgency: {{ help_request.get_urgency_level_display }}</span>
+                </div>
+
+                {% if is_owner %}
+                    <hr class="my-4">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        {% if help_request.status != 'completed' and help_request.status != 'cancelled' %}
+                            <a href="{% url 'requests:edit' help_request.pk %}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-pencil me-1"></i>Edit Request
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'requests:delete' help_request.pk %}" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash me-1"></i>Delete
+                        </a>
+
+                        {% if help_request.status == 'helper_selected' or help_request.status == 'helper_accepted' %}
+                            <form method="post" action="{% url 'requests:update_status' help_request.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="in_progress">
+                                <button type="submit" class="btn btn-primary btn-sm">Mark In Progress</button>
+                            </form>
+                        {% endif %}
+
+                        {% if help_request.status == 'helper_selected' or help_request.status == 'helper_accepted' or help_request.status == 'in_progress' %}
+                            <form method="post" action="{% url 'requests:update_status' help_request.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="completed">
+                                <button type="submit" class="btn btn-success btn-sm" data-confirm="Mark this request as Completed? You and your helper will then be able to leave reviews.">Mark Completed</button>
+                            </form>
+                        {% endif %}
+
+                        {% if help_request.status != 'completed' and help_request.status != 'cancelled' and help_request.status != 'expired' %}
+                            <form method="post" action="{% url 'requests:update_status' help_request.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="cancelled">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="Cancel this help request?">Cancel Request</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Nearby GPS Location, Search Progress & Navigation Card -->
+            {% if help_request.is_nearby_request %}
+                {% if is_owner %}
+                    <div class="th-card p-4 mb-4" style="border-left:4px solid var(--th-primary);">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <span class="badge bg-primary-subtle text-primary mb-1">Nearby Help Search</span>
+                                <h2 class="h5 fw-bold mb-0">Controlled Radius Search (5 KM &rarr; 7 KM &rarr; 10 KM Maximum)</h2>
+                            </div>
+                            <span class="badge {{ help_request.status_badge_class }}">{{ help_request.get_status_display }}</span>
+                        </div>
+
+                        <div class="otp-steps-bar mb-3" aria-label="Search radius stages">
+                            <span class="otp-step-pill {% if help_request.search_radius_km == 5 %}active{% elif help_request.search_radius_km > 5 %}done{% endif %}">
+                                Stage 1: 5 KM Initial
+                            </span>
+                            <span class="otp-step-pill {% if help_request.search_radius_km == 7 %}active{% elif help_request.search_radius_km > 7 %}done{% endif %}">
+                                Stage 2: 7 KM Expansion
+                            </span>
+                            <span class="otp-step-pill {% if help_request.search_radius_km >= 10 %}active{% endif %}">
+                                Stage 3: 10 KM (Maximum)
+                            </span>
+                        </div>
+
+                        <div class="row g-2 text-center mb-3">
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-light border">
+                                    <div class="small text-muted">Current Radius</div>
+                                    <div class="fs-5 fw-bold text-primary">{{ help_request.search_radius_km }} KM</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-light border">
+                                    <div class="small text-muted">Helpers Notified</div>
+                                    <div class="fs-5 fw-bold text-success">{{ help_request.helpers_notified_count }}</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-light border">
+                                    <div class="small text-muted">Responses Received</div>
+                                    <div class="fs-5 fw-bold text-warning">{{ help_request.responses_count }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if help_request.is_accepting_nearby_helper %}
+                            {% if help_request.responses_count > 0 %}
+                                <div class="alert alert-success small mb-0">
+                                    <i class="bi bi-check-circle-fill me-1"></i>
+                                    <strong>{{ help_request.responses_count }} helper response(s) received!</strong> Review the notified helpers below and select the helper you'd like to connect with.
+                                </div>
+                            {% elif can_expand_radius and next_expansion_radius %}
+                                <div class="alert alert-info small d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-0">
+                                    <div>
+                                        <strong>Ready to expand search?</strong> No helper has responded within {{ help_request.search_radius_km }} KM yet. Only newly eligible helpers between {{ help_request.search_radius_km }} KM and {{ next_expansion_radius }} KM will be notified.
+                                    </div>
+                                    <form method="post" action="{% url 'requests:nearby_expand' help_request.pk %}" class="flex-shrink-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-th-accent btn-sm px-3" data-confirm="Expand Nearby Help search to {{ next_expansion_radius }} KM and notify newly eligible helpers?">
+                                            <i class="bi bi-arrows-angle-expand me-1"></i>Expand Search to {{ next_expansion_radius }} KM
+                                        </button>
+                                    </form>
+                                </div>
+                            {% elif next_expansion_radius and wait_seconds_remaining > 0 %}
+                                <div class="alert alert-light border small d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0">
+                                    <span>
+                                        <i class="bi bi-hourglass-split text-primary me-1"></i>
+                                        Giving helpers within {{ help_request.search_radius_km }} KM time to respond before expanding to {{ next_expansion_radius }} KM.
+                                    </span>
+                                    <span class="badge bg-primary-subtle text-primary border">
+                                        Available in: <strong data-expansion-countdown="{{ wait_seconds_remaining }}">{{ wait_seconds_remaining }}s</strong>
+                                    </span>
+                                </div>
+                            {% elif help_request.max_radius_reached %}
+                                <div class="alert alert-warning small mb-0">
+                                    <div class="fw-bold mb-1"><i class="bi bi-info-circle me-1"></i>Maximum Radius Reached (10 KM)</div>
+                                    <p class="mb-2">No nearby helpers are currently available within 10 KM. You can try again later or contact local assistance.</p>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <form method="post" action="{% url 'requests:nearby_retry' help_request.pk %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-th-primary">
+                                                <i class="bi bi-arrow-clockwise me-1"></i>Retry Search (10 KM Max)
+                                            </button>
+                                        </form>
+                                        <a href="{% url 'safety:emergency' %}" class="btn btn-sm btn-outline-danger">Local Assistance &amp; Helplines</a>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div class="th-card p-4 mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-compass text-primary me-2"></i>Nearby Location &amp; Navigation</h2>
+                        <span class="small text-muted">Radius: <strong>{{ help_request.search_radius_km }} KM</strong> &middot; Urgency: <strong>{{ help_request.get_urgency_level_display }}</strong></span>
+                    </div>
+
+                    {% if can_view_exact_location %}
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-6">
+                                <div class="small fw-semibold text-secondary mb-1"><i class="bi bi-compass text-primary me-1"></i>Search Radius Map ({{ help_request.search_radius_km }} KM)</div>
+                                <div id="readonly-nearby-map" data-lat="{{ help_request.latitude }}" data-lng="{{ help_request.longitude }}" data-radius-km="{{ help_request.search_radius_km }}" data-title="{{ help_request.title|escape }}"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-semibold text-secondary"><i class="bi bi-map-fill text-success me-1"></i>Google Maps Location</span>
+                                    <a id="readonly-google-open-link" href="https://www.google.com/maps?q={{ help_request.latitude }},{{ help_request.longitude }}" target="_blank" rel="noopener noreferrer" class="small text-decoration-none">Open in Google Maps <i class="bi bi-box-arrow-up-right"></i></a>
+                                </div>
+                                <iframe id="readonly-google-map-frame"
+                                        class="th-gmaps-frame"
+                                        src="https://maps.google.com/maps?q={{ help_request.latitude }},{{ help_request.longitude }}&z=16&output=embed"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer-when-downgrade"
+                                        title="Confirmed Location on Google Maps"></iframe>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="small text-muted">
+                                Confirmed Coordinates: <strong>{{ help_request.latitude }}, {{ help_request.longitude }}</strong>
+                                {% if help_request.expires_at %} &middot; Expires {{ help_request.expires_at|timeuntil }}{% endif %}
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% if is_authorized_helper %}
+                                    <a href="{{ help_request.google_maps_navigation_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
+                                        <i class="bi bi-map me-1"></i>Navigate to Help Location
+                                    </a>
+                                {% endif %}
+                                {% if is_owner %}
+                                    <form method="post" action="{% url 'requests:nearby_stop_sharing' help_request.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Stop sharing your exact GPS location?">
+                                            <i class="bi bi-shield-x me-1"></i>Stop Sharing Location
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light border small mb-0">
+                            <i class="bi bi-shield-lock text-primary me-2"></i>
+                            {% if help_request.status in 'completed,cancelled,expired' or not help_request.location_sharing_active %}
+                                Location sharing for this nearby request is inactive or has been cleared.
+                            {% else %}
+                                Exact GPS coordinates are protected and shared <strong>only</strong> with the authorized helper who accepts this request.
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- Connection & Private Messaging Banner -->
+            {% if can_access_chat %}
+                <div class="th-card p-4 mb-4 border-success">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                        <div>
+                            <h2 class="h5 fw-bold text-success mb-1"><i class="bi bi-check-circle-fill me-2"></i>Connection Active</h2>
+                            <p class="small text-muted mb-0">
+                                Seeker: <strong>{{ connection.seeker.profile.display_name }}</strong> &middot;
+                                Helper: <strong>{{ connection.helper.profile.display_name }}</strong>
+                            </p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'messaging:conversation' connection.pk %}" class="btn btn-th-primary">
+                                <i class="bi bi-chat-dots me-1"></i>Open Private Chat
+                            </a>
+                            {% if user == connection.seeker and not help_request.requester_confirmed_completion and help_request.status not in 'cancelled,expired' %}
+                                <form method="post" action="{% url 'requests:confirm_completion' help_request.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check2-all me-1"></i>Confirm Assistance Received
+                                    </button>
+                                </form>
+                            {% elif user == connection.helper and not help_request.helper_confirmed_completion and help_request.status not in 'cancelled,expired' %}
+                                <form method="post" action="{% url 'requests:confirm_completion' help_request.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check2-all me-1"></i>Confirm Assistance Provided
+                                    </button>
+                                </form>
+                            {% endif %}
+                            {% if help_request.status == 'completed' %}
+                                <a href="{% url 'reviews:leave' connection.pk %}" class="btn btn-th-accent">
+                                    <i class="bi bi-star me-1"></i>Leave Review
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top small text-muted d-flex flex-wrap gap-3">
+                        <span>Requester confirmation: {% if help_request.requester_confirmed_completion %}<strong class="text-success">Confirmed</strong>{% else %}Pending{% endif %}</span>
+                        <span>Helper confirmation: {% if help_request.helper_confirmed_completion %}<strong class="text-success">Confirmed</strong>{% else %}Pending{% endif %}</span>
+                        {% if help_request.contribution %}
+                            <span class="text-primary fw-semibold"><i class="bi bi-award-fill text-warning me-1"></i>Verified Community Contribution Recorded</span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Owner: Nearby Alerts OR Standard Offers -->
+            {% if help_request.is_nearby_request %}
+                {% if is_owner %}
+                    <div class="th-card p-4">
+                        <h2 class="h4 fw-bold mb-3">Nearby Helpers Notified ({{ nearby_alerts.count }})</h2>
+                        {% for alert in nearby_alerts %}
+                            <div class="border rounded-3 p-3 mb-2">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <a href="{% url 'accounts:public_profile' alert.helper.username %}" class="fw-bold text-decoration-none">{{ alert.helper.profile.display_name }}</a>
+                                        <div class="small text-muted">Approx. {{ alert.distance_km }} KM away</div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge {% if alert.status == 'responded' %}bg-success-subtle text-success{% elif alert.status == 'accepted' %}bg-primary text-white{% else %}bg-light text-dark{% endif %} border">{{ alert.get_status_display }}</span>
+                                        {% if help_request.is_accepting_nearby_helper and alert.status in 'responded,notified' %}
+                                            <form method="post" action="{% url 'requests:nearby_select_helper' help_request.pk alert.pk %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-success" data-confirm="Select {{ alert.helper.profile.display_name }} as your helper and share exact navigation coordinates?">
+                                                    Select Helper
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if alert.response_message %}
+                                    <div class="mt-2 p-2 rounded-2 bg-light small text-dark">{{ alert.response_message }}</div>
+                                {% endif %}
+                            </div>
+                        {% empty %}
+                            <p class="text-muted small mb-0">No helpers were within {{ help_request.search_radius_km }} KM when this search ran.</p>
+                        {% endfor %}
+                    </div>
+                {% elif user.is_authenticated and user_nearby_alert %}
+                    <div class="th-card p-4">
+                        <h2 class="h5 fw-bold mb-2">Nearby Help Alert (~{{ user_nearby_alert.distance_km }} KM away)</h2>
+                        <p class="small text-muted mb-3">
+                            Status: <strong>{{ user_nearby_alert.get_status_display }}</strong> &middot;
+                            General Area: <strong>{{ help_request.location|default:help_request.country|default:'Nearby' }}</strong>
+                        </p>
+                        {% if user_nearby_alert.status in 'notified,responded' and help_request.is_accepting_nearby_helper %}
+                            {% if user_nearby_alert.status == 'notified' %}
+                                <form method="post" action="{% url 'requests:nearby_respond' help_request.pk %}" class="mb-3 p-3 rounded-3 bg-light border">
+                                    {% csrf_token %}
+                                    <label class="form-label small fw-semibold mb-1" for="id_nearby_resp_msg">Offer Help (Optional message for requester review)</label>
+                                    <textarea id="id_nearby_resp_msg" name="response_message" rows="2" class="form-control form-control-sm mb-2" placeholder="Explain how soon you can reach or assist..."></textarea>
+                                    <button type="submit" class="btn btn-th-primary btn-sm">
+                                        <i class="bi bi-hand-thumbs-up me-1"></i>Offer Help
+                                    </button>
+                                </form>
+                            {% else %}
+                                <div class="alert alert-info small py-2 mb-3">
+                                    Your response was sent! Waiting for the requester to select you, or accept immediately below if urgent.
+                                </div>
+                            {% endif %}
+                            <div class="d-flex flex-wrap gap-2">
+                                <form method="post" action="{% url 'requests:nearby_accept' help_request.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-sm" data-confirm="Accept this nearby help request and open navigation?">Accept Request</button>
+                                </form>
+                                <form method="post" action="{% url 'requests:nearby_decline' help_request.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Decline</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% elif is_owner %}
+                <div class="th-card p-4">
+                    <h2 class="h4 fw-bold mb-3">Offers Received ({{ offers.count }})</h2>
+                    {% for offer in offers %}
+                        <div class="border rounded-3 p-3 mb-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% include 'partials/avatar.html' with profile=offer.helper.profile size='sm' %}
+                                    <div>
+                                        <a href="{% url 'accounts:public_profile' offer.helper.username %}" class="fw-bold text-decoration-none">
+                                            {{ offer.helper.profile.display_name }}
+                                        </a>
+                                        <div class="small text-muted">
+                                            {% if offer.helper.profile.country %}{{ offer.helper.profile.country }} &middot; {% endif %}
+                                            {% if offer.helper.profile.average_rating %}
+                                                <span class="text-warning">{{ offer.helper.profile.average_rating }} <i class="bi bi-star-fill"></i></span>
+                                            {% else %}
+                                                New Helper
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-1 align-items-center">
+                                    <span class="badge bg-info-subtle text-dark border">{{ offer.get_service_type_display }}</span>
+                                    <span class="badge bg-light text-dark border">{{ offer.get_status_display }}</span>
+                                </div>
+                            </div>
+                            <p class="mb-2">{{ offer.message }}</p>
+                            {% if offer.proposed_amount or offer.availability %}
+                                <div class="small text-muted mb-3">
+                                    {% if offer.proposed_amount %}<span class="me-3">Proposed: <strong>{{ offer.proposed_amount }}</strong></span>{% endif %}
+                                    {% if offer.availability %}<span>Availability: <strong>{{ offer.availability }}</strong></span>{% endif %}
+                                </div>
+                            {% endif %}
+
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                {% if offer.status == 'pending' and help_request.is_accepting_offers %}
+                                    <form method="post" action="{% url 'offers:accept' offer.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-success btn-sm" data-confirm="Select {{ offer.helper.profile.display_name }} as your helper?">
+                                            <i class="bi bi-check2-circle me-1"></i>Accept &amp; Connect
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{% url 'offers:reject' offer.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Decline</button>
+                                    </form>
+                                {% endif %}
+                                <a href="{% url 'safety:report_user' %}?user_id={{ offer.helper.pk }}&request_id={{ help_request.pk }}&offer_id={{ offer.pk }}" class="btn btn-link btn-sm text-danger text-decoration-none ms-auto">
+                                    <i class="bi bi-flag me-1"></i>Report
+                                </a>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted small mb-0">No offers received yet. Helpers worldwide can see your open request.</p>
+                    {% endfor %}
+                </div>
+
+            <!-- Helper: Submit or View Offer -->
+            {% elif user.is_authenticated %}
+                <div class="th-card p-4">
+                    {% if user_offer %}
+                        <h2 class="h5 fw-bold mb-2">Your Offer Status: <span class="badge bg-light text-dark border">{{ user_offer.get_status_display }}</span></h2>
+                        <p class="text-muted mb-2">{{ user_offer.message }}</p>
+                        <div class="small text-muted mb-3">
+                            Type: {{ user_offer.get_service_type_display }}
+                            {% if user_offer.proposed_amount %} &middot; {{ user_offer.proposed_amount }}{% endif %}
+                            {% if user_offer.availability %} &middot; Availability: {{ user_offer.availability }}{% endif %}
+                        </div>
+                        {% if user_offer.status == 'pending' %}
+                            <form method="post" action="{% url 'offers:withdraw' user_offer.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Withdraw your offer?">Withdraw Offer</button>
+                            </form>
+                        {% endif %}
+                    {% elif offer_form %}
+                        <h2 class="h4 fw-bold mb-2">Offer to Help</h2>
+                        <p class="text-muted small mb-3">Explain how you can assist {{ help_request.seeker.profile.display_name }}, along with your availability and service preference.</p>
+                        <form method="post" action="{% url 'offers:submit' help_request.pk %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="{{ offer_form.message.id_for_label }}">How You Can Help</label>
+                                {{ offer_form.message }}
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold" for="{{ offer_form.service_type.id_for_label }}">{{ offer_form.service_type.label }}</label>
+                                    {{ offer_form.service_type }}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold" for="{{ offer_form.proposed_amount.id_for_label }}">{{ offer_form.proposed_amount.label }}</label>
+                                    {{ offer_form.proposed_amount }}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold" for="{{ offer_form.availability.id_for_label }}">{{ offer_form.availability.label }}</label>
+                                    {{ offer_form.availability }}
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-th-primary px-4">Send Offer to Help</button>
+                        </form>
+                    {% else %}
+                        <p class="text-muted mb-0">This help request is no longer accepting new offers.</p>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="th-card p-4 text-center">
+                    <h2 class="h5 fw-bold mb-2">Can you help with this request?</h2>
+                    <p class="text-muted small mb-3">Sign in or create a free THUNAIVAN account to offer your support.</p>
+                    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-th-primary me-2">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-th-outline">Join THUNAIVAN</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar: Seeker Profile & Safety -->
+        <div class="col-lg-4">
+            <div class="th-card p-4 mb-4">
+                <h2 class="fw-bold text-muted text-uppercase small mb-3">Requested By</h2>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    {% include 'partials/avatar.html' with profile=help_request.seeker.profile size='md' %}
+                    <div>
+                        <a href="{% url 'accounts:public_profile' help_request.seeker.username %}" class="fw-bold text-decoration-none text-dark d-block">
+                            {{ help_request.seeker.profile.display_name }}
+                        </a>
+                        <small class="text-muted">{{ help_request.seeker.profile.short_location }}</small>
+                    </div>
+                </div>
+                <div class="small text-muted mb-3">
+                    {% if help_request.seeker.profile.average_rating %}
+                        Rating: <strong class="text-warning">{{ help_request.seeker.profile.average_rating }}/5</strong> ({{ help_request.seeker.profile.reviews_count }} reviews)
+                    {% else %}
+                        Member since {{ help_request.seeker.date_joined|date:"M Y" }}
+                    {% endif %}
+                </div>
+                <a href="{% url 'accounts:public_profile' help_request.seeker.username %}" class="btn btn-th-outline btn-sm w-100">View Public Profile</a>
+            </div>
+
+            <div class="th-card p-4 mb-4 safety-banner">
+                <h2 class="h6 fw-bold mb-2"><i class="bi bi-shield-check me-2"></i>Community Safety</h2>
+                <p class="small mb-2">Keep all initial communication inside THUNAIVAN private messaging and avoid sharing financial or sensitive credentials.</p>
+                <a href="{% url 'safety:centre' %}" class="small fw-semibold text-decoration-none">Open Safety Centre &rarr;</a>
+            </div>
+
+            {% if user.is_authenticated and not is_owner %}
+                <div class="th-card p-3 d-grid gap-2">
+                    <a href="{% url 'safety:report_user' %}?user_id={{ help_request.seeker.pk }}&request_id={{ help_request.pk }}" class="btn btn-outline-danger btn-sm w-100">
+                        <i class="bi bi-flag me-1"></i>Report User
+                    </a>
+                    <form method="post" action="{% url 'safety:block_user' help_request.seeker.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                            <i class="bi bi-slash-circle me-1"></i>Block User
+                        </button>
+                    </form>
+                    <a href="{% url 'safety:emergency' %}" class="btn btn-light border btn-sm text-danger w-100">
+                        <i class="bi bi-telephone-fill me-1"></i>Emergency Assistance
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if can_view_exact_location %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'js/nearby.js' %}?v=20261216c"></script>
+{% endif %}
+{% endblock %}

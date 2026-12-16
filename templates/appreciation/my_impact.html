@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block title %}My Impact Profile – THUNAIVAN (துணைவன்){% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block content %}
+{% include 'appreciation/partials/celebration_modal.html' %}
+
+<div class="container py-4">
+    <div class="workspace-shell">
+        {% include 'partials/user_workspace_nav.html' %}
+
+        <div>
+            <!-- Philosophy Header -->
+            <div class="th-card p-4 p-md-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#fffbeb);">
+                <div class="row align-items-center g-3">
+                    <div class="col-lg-8">
+                        <span class="badge bg-warning-subtle text-dark border mb-2"><i class="bi bi-star-fill text-warning me-1"></i>Community Impact &amp; Appreciation</span>
+                        <h1 class="h2 fw-bold mb-1">Your Kindness Creates an Impact.</h1>
+                        <p class="text-muted mb-0">“Every Help Matters. Every Helper Deserves Appreciation.” Free and paid verified helps count equally.</p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
+                        <form method="post" action="{% url 'appreciation:toggle_privacy' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if profile.is_impact_public %}btn-outline-success{% else %}btn-outline-secondary{% endif %}">
+                                <i class="bi {% if profile.is_impact_public %}bi-eye{% else %}bi-eye-slash{% endif %} me-1"></i>
+                                {% if profile.is_impact_public %}Public Impact Profile{% else %}Private Impact Profile{% endif %}
+                            </button>
+                        </form>
+                        <a href="{% url 'appreciation:impact_wall' %}" class="btn btn-th-outline btn-sm">Impact Wall</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="th-card p-3 h-100">
+                        <div class="small text-muted">Help Given</div>
+                        <div class="fs-2 fw-bold text-primary">{{ summary.total_contributions }}</div>
+                        <div class="small text-muted">{{ summary.people_helped }} {{ summary.people_helped|pluralize:"person,people" }} helped</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="th-card p-3 h-100">
+                        <div class="small text-muted">Free Help</div>
+                        <div class="fs-2 fw-bold text-success">{{ summary.free_contributions }}</div>
+                        <div class="small text-muted">1 credit per verified help</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="th-card p-3 h-100">
+                        <div class="small text-muted">Paid Help</div>
+                        <div class="fs-2 fw-bold text-warning">{{ summary.paid_contributions }}</div>
+                        <div class="small text-muted">Equal recognition</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="th-card p-3 h-100">
+                        <div class="small text-muted">Average Rating</div>
+                        <div class="fs-2 fw-bold text-info">
+                            {% if summary.average_rating %}{{ summary.average_rating }}/5{% else %}—{% endif %}
+                        </div>
+                        <div class="small text-muted">Verified reviews</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Achievement & Progress Bar -->
+            <div class="th-card p-4 mb-4">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-7">
+                        <div class="small text-muted text-uppercase fw-semibold mb-1">Current Achievement</div>
+                        {% if summary.current_achievement %}
+                            <h2 class="h4 fw-bold mb-1">
+                                Level {{ summary.current_achievement.level.level_number }} – {{ summary.current_achievement.level.title }}
+                            </h2>
+                            <span class="badge-tier badge-tier-{{ summary.current_achievement.level.badge_style }}">
+                                <i class="bi bi-award-fill"></i> {{ summary.current_achievement.level.title }}
+                            </span>
+                        {% else %}
+                            <h2 class="h4 fw-bold mb-1">Getting Started</h2>
+                            <p class="small text-muted mb-0">Complete and verify your first help request to earn <strong>First Helping Hand</strong>!</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-5">
+                        {% if summary.next_level %}
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>Next: {{ summary.next_level.title }}</span>
+                                <span>{{ summary.remaining_to_next }} more needed</span>
+                            </div>
+                            <div class="progress" style="height: 12px;">
+                                <div class="progress-bar bg-warning" role="progressbar" style="width: {{ summary.progress_percent }}%;" aria-valuenow="{{ summary.progress_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-success small mb-0 py-2">
+                                <i class="bi bi-stars me-1"></i>Highest community milestone achieved! Thank you for inspiring THUNAIVAN.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if stories_awaiting_consent or pending_story_contributions %}
+                <div class="th-card p-4 mb-4 border-warning">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-heart-fill text-danger me-2"></i>Share Kindness on the Impact Wall</h2>
+                    {% for story in stories_awaiting_consent %}
+                        <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom py-2 gap-2">
+                            <div>
+                                <strong>{{ story.seeker.profile.display_name }}</strong> wrote a thank-you story for you:
+                                <div class="small text-muted">“{{ story.thank_you_message|truncatewords:20 }}”</div>
+                            </div>
+                            <form method="post" action="{% url 'appreciation:story_consent' story.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success">Allow Publishing on Impact Wall</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                    {% for contrib in pending_story_contributions %}
+                        <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom py-2 gap-2">
+                            <div>
+                                Thank <strong>{{ contrib.helper.profile.display_name }}</strong> for <em>“{{ contrib.help_request.title }}”</em>
+                            </div>
+                            <a href="{% url 'appreciation:submit_story' contrib.pk %}" class="btn btn-sm btn-th-accent">Write Thank-You Story</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="th-card p-4 h-100">
+                        <h2 class="h5 fw-bold mb-3"><i class="bi bi-award text-warning me-2"></i>Achievement Badges &amp; Levels</h2>
+                        <div class="d-grid gap-3">
+                            {% for lvl in all_levels %}
+                                <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center {% if summary.total_contributions >= lvl.min_contributions %}bg-light{% else %}opacity-75{% endif %}">
+                                    <div>
+                                        <div class="fw-bold">Level {{ lvl.level_number }} – {{ lvl.title }}</div>
+                                        <small class="text-muted">{{ lvl.min_contributions }} verified contribution{{ lvl.min_contributions|pluralize }}</small>
+                                    </div>
+                                    <span class="badge-tier badge-tier-{{ lvl.badge_style }}">
+                                        {% if summary.total_contributions >= lvl.min_contributions %}
+                                            <i class="bi bi-check-circle-fill"></i> Earned
+                                        {% else %}
+                                            <i class="bi bi-lock"></i> Locked
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="th-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="h5 fw-bold mb-0"><i class="bi bi-patch-check text-primary me-2"></i>Digital Certificates</h2>
+                            <a href="{% url 'appreciation:verify_certificate' %}" class="small">Verify Certificate</a>
+                        </div>
+                        {% for cert in summary.certificates %}
+                            <div class="border rounded-3 p-3 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="fw-bold">{{ cert.level.title }}</div>
+                                    <small class="text-muted">ID: <code>{{ cert.certificate_id }}</code> &middot; Issued {{ cert.issued_at|date:"M d, Y" }}</small>
+                                </div>
+                                <a href="{% url 'appreciation:download_certificate' cert.certificate_id %}" class="btn btn-sm btn-th-primary">
+                                    <i class="bi bi-download me-1"></i>PDF
+                                </a>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted small mb-0">Certificates are automatically issued when you unlock each achievement level.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="th-card p-4 h-100">
+                        <h2 class="h5 fw-bold mb-3">Recent Verified Contributions</h2>
+                        {% for c in summary.recent_contributions %}
+                            <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold">{{ c.help_request.title }}</div>
+                                    <small class="text-muted">{{ c.help_request.category.name }} &middot; Helped {{ c.seeker.profile.display_name }} &middot; {{ c.verified_at|date:"M d, Y" }}</small>
+                                </div>
+                                <span class="badge {% if c.service_type == 'free' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-dark{% endif %} border">
+                                    {{ c.get_service_type_display }}
+                                </span>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted small mb-0">No verified helping contributions yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="th-card p-4 h-100">
+                        <h2 class="h5 fw-bold mb-3">THUNAIVAN STAR Appreciation Awards</h2>
+                        {% for award in appreciation_awards %}
+                            <div class="border rounded-3 p-3 mb-2 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong class="small text-primary">{{ award.title }}</strong>
+                                    <small class="text-muted">{{ award.created_at|date:"M d, Y" }}</small>
+                                </div>
+                                <div class="small text-muted" style="white-space: pre-line;">{{ award.message }}</div>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted small mb-0">Complete and verify a help request to receive your first THUNAIVAN STAR award!</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

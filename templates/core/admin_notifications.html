@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Notifications – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='notifications' %}
+
+    <div class="th-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex gap-2">
+                <a href="?filter=all" class="btn btn-sm {% if filter_mode != 'unread' %}btn-th-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+                <a href="?filter=unread" class="btn btn-sm {% if filter_mode == 'unread' %}btn-th-primary{% else %}btn-outline-secondary{% endif %}">Unread</a>
+            </div>
+            <form method="post" action="{% url 'core:admin_notifications_mark_all_read' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-primary">Mark All as Read</button>
+            </form>
+        </div>
+
+        {% for an in page_obj %}
+            <div class="border rounded-3 p-3 mb-3 {% if not an.is_read %}admin-notif-item unread{% endif %}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div>
+                        {% if not an.is_read %}<span class="badge bg-primary me-1">Unread</span>{% else %}<span class="badge bg-light text-muted border me-1">Read</span>{% endif %}
+                        <strong>{{ an.title }}</strong>
+                    </div>
+                    <small class="text-muted">{{ an.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <p class="small mb-3" style="white-space: pre-line;">{{ an.message }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if not an.is_read %}
+                        <a href="{% url 'core:admin_notification_read' an.pk %}" class="btn btn-sm btn-outline-primary">Mark as Read</a>
+                    {% endif %}
+                    {% if an.related_user %}
+                        <a href="{% url 'core:admin_notification_read' an.pk %}?next=user" class="btn btn-sm btn-th-primary">View Registration Details</a>
+                        <a href="{% url 'core:admin_notification_read' an.pk %}?next=profile" class="btn btn-sm btn-th-outline">Open User Profile</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-muted text-center py-4 mb-0">No admin notifications found.</p>
+        {% endfor %}
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

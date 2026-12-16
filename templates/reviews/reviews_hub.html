@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Reviews and Ratings – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Reviews &amp; Ratings</h2>
+            <p class="text-muted mb-0">Feedback builds trust across the global THUNAIVAN community.</p>
+        </div>
+        {% if average_rating %}
+            <div class="th-card px-4 py-2 text-center">
+                <span class="small text-muted d-block">Your Average Rating</span>
+                <span class="fs-4 fw-bold text-warning">{{ average_rating }} / 5 <i class="bi bi-star-fill"></i></span>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if pending_reviews %}
+        <div class="th-card p-4 mb-4 border-warning">
+            <h5 class="fw-bold mb-3"><i class="bi bi-star text-warning me-2"></i>Completed Helps Awaiting Your Review</h5>
+            {% for item in pending_reviews %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom py-2 gap-2">
+                    <div>
+                        <strong>{{ item.connection.help_request.title }}</strong>
+                        <div class="small text-muted">With {{ item.other_user.profile.display_name }}</div>
+                    </div>
+                    <a href="{% url 'reviews:leave' item.connection.pk %}" class="btn btn-th-accent btn-sm">Write Review</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Reviews Received ({{ reviews_received.count }})</h5>
+                {% for rev in reviews_received %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <strong>{{ rev.reviewer.profile.display_name }}</strong>
+                            <span class="text-warning small">{{ rev.rating }} / 5 <i class="bi bi-star-fill"></i></span>
+                        </div>
+                        <p class="small mb-1">{{ rev.comment }}</p>
+                        <small class="text-muted">{{ rev.connection.help_request.title }} &middot; {{ rev.created_at|date:"M d, Y" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No reviews received yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Reviews You Gave ({{ reviews_given.count }})</h5>
+                {% for rev in reviews_given %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <strong>For {{ rev.reviewee.profile.display_name }}</strong>
+                            <span class="text-warning small">{{ rev.rating }} / 5 <i class="bi bi-star-fill"></i></span>
+                        </div>
+                        <p class="small mb-1">{{ rev.comment }}</p>
+                        <small class="text-muted">{{ rev.connection.help_request.title }} &middot; {{ rev.created_at|date:"M d, Y" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">You haven't written any reviews yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

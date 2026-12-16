@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications – THUNAIVAN{% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="workspace-shell">
+        {% include 'partials/user_workspace_nav.html' %}
+
+        <div>
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Notifications</h1>
+                    <p class="text-muted mb-0">Stay updated on nearby help alerts, offers, messages, status changes, and appreciation.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="?filter=all" class="btn btn-sm {% if filter_mode != 'unread' %}btn-th-primary{% else %}btn-th-outline{% endif %}">All</a>
+                    <a href="?filter=unread" class="btn btn-sm {% if filter_mode == 'unread' %}btn-th-primary{% else %}btn-th-outline{% endif %}">Unread</a>
+                    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-th-outline">Mark All Read</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="th-card p-4">
+                {% for n in page_obj %}
+                    <div class="border-bottom py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 {% if not n.is_read %}bg-light px-3 rounded-3{% endif %}">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                {% if not n.is_read %}<span class="badge bg-primary">New</span>{% endif %}
+                                <span class="fw-bold">{{ n.title }}</span>
+                            </div>
+                            {% if n.message %}
+                                <p class="small text-muted mb-2" style="white-space: pre-line;">{{ n.message }}</p>
+                            {% endif %}
+                            <small class="text-muted">{{ n.created_at|timesince }} ago</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                            {% if n.notification_type == 'nearby_help_alert' and n.link %}
+                                <a href="{% url 'notifications:mark_read' n.pk %}" class="btn btn-sm btn-th-outline">View Request</a>
+                                <a href="{{ n.link }}" class="btn btn-sm btn-th-primary">Offer Help</a>
+                            {% else %}
+                                <a href="{% url 'notifications:mark_read' n.pk %}" class="btn btn-sm btn-th-outline">Open &rarr;</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted text-center py-4 mb-0">No notifications to show.</p>
+                {% endfor %}
+                {% include 'partials/pagination.html' %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

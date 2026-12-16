@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Report User – THUNAIVAN Trust &amp; Safety{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="th-card p-4 p-md-5">
+                <span class="badge bg-danger-subtle text-danger mb-2"><i class="bi bi-shield-exclamation me-1"></i>Private Trust &amp; Safety Report</span>
+                <h1 class="h3 fw-bold mb-1">Report {{ reported_user.profile.display_name }}</h1>
+                {% if related_request %}
+                    <p class="text-muted small mb-3">Related Request #{{ related_request.pk }} ({{ related_request.title }})</p>
+                {% endif %}
+
+                <div class="alert alert-info small mb-4">
+                    <strong>Confidential &amp; Fair Review:</strong> Your report will be reviewed by the THUNAIVAN Trust &amp; Safety team. Submitting a report does not automatically mean that the other user has violated our guidelines, and your identity is never disclosed to the reported user.
+                </div>
+
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" value="{{ reported_user.pk }}">
+                    {% if related_request %}<input type="hidden" name="request_id" value="{{ related_request.pk }}">{% endif %}
+                    {% if related_offer %}<input type="hidden" name="offer_id" value="{{ related_offer.pk }}">{% endif %}
+
+                    {% for field in form %}
+                        {% if field.name == 'immediate_safety_concern' %}
+                            <div class="form-check p-3 rounded-3 bg-light border my-3">
+                                {{ field }}
+                                <label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }} (Yes / Urgent)</label>
+                            </div>
+                        {% else %}
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn btn-danger px-4">Submit Confidential Report</button>
+                        <a href="{% url 'safety:centre' %}" class="btn btn-th-outline">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

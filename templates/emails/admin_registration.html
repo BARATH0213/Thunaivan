@@ -1,0 +1,10 @@
+{% extends 'emails/base_email.html' %}
+{% block email_body %}
+<p><strong>New User Registered on THUNAIVAN</strong></p>
+<ul>
+  <li>User ID: #{{ new_user.pk }}</li>
+  <li>Full Name: {{ new_user.get_full_name|default:new_user.username }}</li>
+  <li>Email: {{ new_user.email }}</li>
+</ul>
+<p>Review account details inside the THUNAIVAN Admin Portal.</p>
+{% endblock %}

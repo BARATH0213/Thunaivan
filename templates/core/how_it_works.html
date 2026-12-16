@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}How It Works – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="fw-bold">How THUNAIVAN Works</h1>
+        <p class="text-muted">Simple, transparent steps for Help Seekers and Helpers.</p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h4 class="fw-bold text-primary mb-3"><i class="bi bi-question-circle me-2"></i>For Help Seekers</h4>
+                <ol class="d-grid gap-3 mb-0 ps-3">
+                    <li><strong>Create a Free Account:</strong> Register with your name, country, and interests.</li>
+                    <li><strong>Post a Help Request:</strong> Pick a category, write a clear title and description, and specify your country or preferred language.</li>
+                    <li><strong>Review Offers:</strong> Helpers submit messages explaining how they can assist. View their profiles, skills, and ratings.</li>
+                    <li><strong>Select One Helper:</strong> Accept the offer that fits best. A private connection and chat open immediately.</li>
+                    <li><strong>Complete &amp; Rate:</strong> Once helped, mark the request as <em>Completed</em> and leave a rating and review.</li>
+                </ol>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h4 class="fw-bold text-warning mb-3"><i class="bi bi-heart me-2"></i>For Helpers</h4>
+                <ol class="d-grid gap-3 mb-0 ps-3">
+                    <li><strong>List Your Skills:</strong> Add skills and languages to your profile so seekers can discover you.</li>
+                    <li><strong>Browse Open Requests:</strong> Filter by category, country, or keyword on the <a href="{% url 'requests:offer_help' %}">Offer Help</a> page.</li>
+                    <li><strong>Send a Thoughtful Offer:</strong> Explain clearly how you can support the request.</li>
+                    <li><strong>Chat &amp; Guide:</strong> Once accepted, collaborate respectfully via THUNAIVAN's private messaging system.</li>
+                    <li><strong>Earn Trust:</strong> Receive ratings and written reviews on your public profile.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div class="th-card p-4 safety-banner">
+        <h5 class="fw-bold mb-2"><i class="bi bi-shield-exclamation me-2"></i>Platform Rules &amp; Safety</h5>
+        <ul class="mb-0 small d-grid gap-1">
+            <li>THUNAIVAN is <strong>not an emergency-response service</strong>. Contact local authorities for urgent safety, medical, or crisis situations.</li>
+            <li>Do not post requests involving illegal acts, fraud, harassment, exploitation, or dangerous instructions.</li>
+            <li>Do not share passwords, financial credentials, or private home addresses in public requests or chats.</li>
+            <li>Use the <strong>Report</strong> button on any request or user profile to alert moderators.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

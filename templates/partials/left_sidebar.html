@@ -1,0 +1,247 @@
+<aside id="thLeftSidebar" class="th-left-sidebar {% if is_admin_portal %}th-left-sidebar-admin{% endif %}" aria-label="Primary side navigation">
+    <div class="th-sidebar-top">
+        {% if is_admin_portal %}
+        <div class="th-sidebar-user">
+            <span class="th-admin-shield-avatar"><i class="bi bi-shield-lock-fill"></i></span>
+            <div class="th-sidebar-user-meta min-w-0">
+                <div class="fw-bold text-white text-truncate small">Admin Portal</div>
+                <div class="th-sidebar-subtext text-truncate">
+                    <span class="th-online-dot th-online-dot-gold" aria-hidden="true"></span>
+                    <span>Governance Mode</span>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="th-sidebar-user">
+            {% if user.profile.profile_photo %}
+                <img src="{{ user.profile.profile_photo.url }}" alt="{{ user.profile.display_name }}" class="avatar-circle avatar-sm th-sidebar-avatar">
+            {% else %}
+                <span class="avatar-circle avatar-sm th-sidebar-avatar">{{ user.profile.initials }}</span>
+            {% endif %}
+            <div class="th-sidebar-user-meta min-w-0">
+                <div class="fw-bold text-white text-truncate small">{{ user.profile.display_name }}</div>
+                <div class="th-sidebar-subtext text-truncate">
+                    <span class="th-online-dot" aria-hidden="true"></span>
+                    <span>{{ user.profile.short_location|default:"Global Member" }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <button type="button" class="th-sidebar-collapse-btn d-none d-lg-inline-flex" data-sidebar-collapse title="Hide sidebar to left" aria-label="Hide sidebar to left">
+            <i class="bi bi-chevron-double-left"></i>
+        </button>
+        <button type="button" class="th-sidebar-close-btn d-lg-none" data-sidebar-close aria-label="Close navigation menu">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    {% with ns=request.resolver_match.namespace|default:"" un=request.resolver_match.url_name|default:"" %}
+    {% if is_admin_portal %}
+    <nav class="th-sidebar-nav" aria-label="Admin Portal Navigation">
+        <div class="th-sidebar-section-label">Admin Control</div>
+
+        <a href="{% url 'core:admin_dashboard' %}" class="th-sb-link {% if un == 'admin_dashboard' and ns == 'core' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-speedometer2"></i></span>
+            <span class="th-sb-text">Overview</span>
+        </a>
+        <a href="{% url 'core:admin_users' %}" class="th-sb-link {% if un == 'admin_users' or un == 'admin_user_detail' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-people-fill"></i></span>
+            <span class="th-sb-text">User Management</span>
+        </a>
+        <a href="{% url 'core:admin_requests' %}" class="th-sb-link {% if un == 'admin_requests' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-list-check"></i></span>
+            <span class="th-sb-text">Help Requests</span>
+        </a>
+        <a href="{% url 'core:admin_offers' %}" class="th-sb-link {% if un == 'admin_offers' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+            <span class="th-sb-text">Help Offers</span>
+        </a>
+        <a href="{% url 'core:admin_nearby_requests' %}" class="th-sb-link {% if un == 'admin_nearby_requests' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-geo-alt-fill"></i></span>
+            <span class="th-sb-text">Nearby Monitoring</span>
+        </a>
+        <a href="{% url 'core:admin_categories' %}" class="th-sb-link {% if un == 'admin_categories' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-tags-fill"></i></span>
+            <span class="th-sb-text">Categories</span>
+        </a>
+
+        <div class="th-sidebar-section-label mt-2">Trust, Impact &amp; Logs</div>
+
+        {% if can_access_trust_dashboard %}
+        <a href="{% url 'safety:admin_trust_dashboard' %}" class="th-sb-link {% if ns == 'safety' and un != 'admin_roles' %}active{% endif %}">
+            <span class="th-sb-icon th-sb-icon-warn"><i class="bi bi-shield-exclamation"></i></span>
+            <span class="th-sb-text">Trust &amp; Safety</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'core:admin_reports' %}" class="th-sb-link {% if un == 'admin_reports' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-flag-fill"></i></span>
+            <span class="th-sb-text">Reports</span>
+        </a>
+        <a href="{% url 'core:admin_contacts' %}" class="th-sb-link {% if un == 'admin_contacts' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-envelope-fill"></i></span>
+            <span class="th-sb-text">Support Inbox</span>
+        </a>
+        {% if can_manage_roles %}
+        <a href="{% url 'safety:admin_roles' %}" class="th-sb-link {% if un == 'admin_roles' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-person-badge-fill"></i></span>
+            <span class="th-sb-text">Moderators</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'appreciation:admin_dashboard' %}" class="th-sb-link {% if ns == 'appreciation' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-award-fill"></i></span>
+            <span class="th-sb-text">Community Impact</span>
+        </a>
+        <a href="{% url 'core:admin_notifications' %}" class="th-sb-link {% if un == 'admin_notifications' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-bell-fill"></i></span>
+            <span class="th-sb-text">Admin Alerts</span>
+            {% if admin_unread_notifications_count %}<span class="th-sb-badge">{{ admin_unread_notifications_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'core:admin_activity_logs' %}" class="th-sb-link {% if un == 'admin_activity_logs' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-journal-text"></i></span>
+            <span class="th-sb-text">Activity Logs</span>
+        </a>
+        <a href="{% url 'core:admin_settings' %}" class="th-sb-link {% if un == 'admin_settings' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-sliders"></i></span>
+            <span class="th-sb-text">System Settings</span>
+        </a>
+        <a href="/django-admin/" class="th-sb-link">
+            <span class="th-sb-icon"><i class="bi bi-terminal-fill"></i></span>
+            <span class="th-sb-text">Django Admin</span>
+        </a>
+
+        <div class="th-sidebar-section-label mt-2">Portal Switch</div>
+        <a href="{% url 'core:dashboard' %}" class="th-sb-link th-sb-switch-pill" data-portal-switch="user">
+            <span class="th-sb-icon"><i class="bi bi-arrow-left-circle-fill"></i></span>
+            <span class="th-sb-text">User Portal</span>
+        </a>
+    </nav>
+    {% else %}
+    <nav class="th-sidebar-nav" aria-label="THUNAIVAN Navigation">
+        <div class="th-sidebar-section-label">Workspace</div>
+
+        <a href="{% url 'core:dashboard' %}" class="th-sb-link {% if un == 'dashboard' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-grid-1x2-fill"></i></span>
+            <span class="th-sb-text">Dashboard</span>
+        </a>
+        <a href="{% url 'messaging:inbox' %}" class="th-sb-link {% if ns == 'messaging' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-chat-dots-fill"></i></span>
+            <span class="th-sb-text">Messages</span>
+            {% if unread_messages_count %}<span class="th-sb-badge">{{ unread_messages_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'notifications:list' %}" class="th-sb-link {% if ns == 'notifications' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-bell-fill"></i></span>
+            <span class="th-sb-text">Notifications</span>
+            {% if unread_notifications_count %}<span class="th-sb-badge th-sb-badge-gold">{{ unread_notifications_count }}</span>{% endif %}
+        </a>
+
+        <div class="th-sidebar-section-label mt-2">Help &amp; Requests</div>
+
+        <a href="{% url 'requests:browse' %}" class="th-sb-link {% if un == 'browse' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-compass-fill"></i></span>
+            <span class="th-sb-text">Explore Help</span>
+        </a>
+        <a href="{% url 'requests:community_board' %}" class="th-sb-link {% if un == 'community_board' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-kanban-fill"></i></span>
+            <span class="th-sb-text">Community Board</span>
+        </a>
+        <a href="{% url 'requests:live_help' %}" class="th-sb-link {% if un == 'live_help' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-broadcast"></i></span>
+            <span class="th-sb-text">Live Help</span>
+        </a>
+        <a href="{% url 'requests:create' %}" class="th-sb-link {% if un == 'create' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-plus-circle-fill"></i></span>
+            <span class="th-sb-text">Request Help</span>
+        </a>
+        <a href="{% url 'requests:offer_help' %}" class="th-sb-link {% if un == 'offer_help' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-heart-fill"></i></span>
+            <span class="th-sb-text">Offer Help</span>
+        </a>
+        <a href="{% url 'requests:my_requests' %}" class="th-sb-link {% if un == 'my_requests' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-list-task"></i></span>
+            <span class="th-sb-text">My Help Requests</span>
+        </a>
+        <a href="{% url 'offers:my_offers' %}" class="th-sb-link {% if ns == 'offers' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+            <span class="th-sb-text">My Help Offers</span>
+        </a>
+
+        <div class="th-sidebar-section-label mt-2">Nearby Help</div>
+
+        <a href="{% url 'requests:nearby_hub' %}" class="th-sb-link {% if un == 'nearby_hub' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-geo-alt-fill"></i></span>
+            <span class="th-sb-text">Nearby Help</span>
+        </a>
+        <a href="{% url 'requests:request_nearby' %}" class="th-sb-link {% if un == 'request_nearby' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-crosshair"></i></span>
+            <span class="th-sb-text">Request Nearby Help</span>
+        </a>
+        <a href="{% url 'accounts:nearby_settings' %}" class="th-sb-link {% if un == 'nearby_settings' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-toggle-on"></i></span>
+            <span class="th-sb-text">Helper Availability</span>
+        </a>
+
+        <div class="th-sidebar-section-label mt-2">Community Impact</div>
+
+        <a href="{% url 'appreciation:my_impact' %}" class="th-sb-link {% if un == 'my_impact' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-award-fill"></i></span>
+            <span class="th-sb-text">Community Impact</span>
+        </a>
+        <a href="{% url 'appreciation:impact_wall' %}" class="th-sb-link {% if un == 'impact_wall' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-stars"></i></span>
+            <span class="th-sb-text">Impact Wall</span>
+        </a>
+        <a href="{% url 'accounts:helpers_directory' %}" class="th-sb-link {% if un == 'helpers_directory' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-people-fill"></i></span>
+            <span class="th-sb-text">Find Helpers</span>
+        </a>
+        <a href="{% url 'reviews:hub' %}" class="th-sb-link {% if ns == 'reviews' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-star-fill"></i></span>
+            <span class="th-sb-text">Reviews &amp; Ratings</span>
+        </a>
+
+        <div class="th-sidebar-section-label mt-2">Safety &amp; Settings</div>
+
+        <a href="{% url 'safety:centre' %}" class="th-sb-link {% if ns == 'safety' and un == 'centre' %}active{% endif %}">
+            <span class="th-sb-icon th-sb-icon-safe"><i class="bi bi-shield-check"></i></span>
+            <span class="th-sb-text">Safety Centre</span>
+        </a>
+        <a href="{% url 'safety:emergency' %}" class="th-sb-link {% if un == 'emergency' %}active{% endif %}">
+            <span class="th-sb-icon th-sb-icon-warn"><i class="bi bi-telephone-fill"></i></span>
+            <span class="th-sb-text">Emergency Numbers</span>
+        </a>
+        <a href="{% url 'safety:blocked_users' %}" class="th-sb-link {% if un == 'blocked_users' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-slash-circle"></i></span>
+            <span class="th-sb-text">Blocked Users</span>
+        </a>
+        <a href="{% url 'accounts:profile_edit' %}" class="th-sb-link {% if un == 'profile_edit' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-sliders"></i></span>
+            <span class="th-sb-text">Settings &amp; Edit Profile</span>
+        </a>
+        <a href="{% url 'core:contact' %}" class="th-sb-link {% if un == 'contact' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-headset"></i></span>
+            <span class="th-sb-text">Contact &amp; Support</span>
+        </a>
+
+        {% if user.is_staff %}
+        <div class="th-sidebar-section-label mt-2">Portal Switch</div>
+        <a href="{% url 'core:admin_dashboard' %}" class="th-sb-link th-sb-switch-pill" data-portal-switch="admin">
+            <span class="th-sb-icon"><i class="bi bi-shield-lock-fill text-warning"></i></span>
+            <span class="th-sb-text">Admin Portal</span>
+        </a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% endwith %}
+</aside>
+
+<!-- Docked expand arrow handle visible on desktop when sidebar is collapsed left -->
+<button type="button"
+        id="thSidebarExpandHandle"
+        class="th-sidebar-expand-handle"
+        data-sidebar-collapse
+        title="Expand sidebar menu"
+        aria-label="Expand sidebar menu">
+    <i class="bi bi-chevron-double-right"></i>
+</button>
+
+<div id="thSidebarBackdrop" class="th-sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>

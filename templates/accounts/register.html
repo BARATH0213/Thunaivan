@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Complete Registration – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="th-card p-4 p-md-5">
+                <div class="otp-steps-bar" aria-label="Registration steps">
+                    <span class="otp-step-pill done">1. Email Verified</span>
+                    <span class="otp-step-pill done">2. OTP Confirmed</span>
+                    <span class="otp-step-pill active">3. Complete Profile</span>
+                </div>
+
+                <h1 class="h3 fw-bold mb-1">Complete Your THUNAIVAN Profile</h1>
+                <p class="text-muted small mb-4">Your email is verified! Fill out the sections below to create your single account for both requesting and offering help.</p>
+
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+
+                    <!-- Section 1: Personal Details -->
+                    <div class="p-3 p-md-4 rounded-3 bg-light border mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-3"><i class="bi bi-person-badge me-2"></i>1. Personal Details</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+                                {{ form.full_name }}
+                                {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="{{ form.verified_email.id_for_label }}">
+                                    {{ form.verified_email.label }} <span class="badge bg-success ms-1">Verified</span>
+                                </label>
+                                {{ form.verified_email }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="{{ form.profile_photo.id_for_label }}">{{ form.profile_photo.label }}</label>
+                                {{ form.profile_photo }}
+                                {% if form.profile_photo.errors %}<div class="text-danger small mt-1">{{ form.profile_photo.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Account Security -->
+                    <div class="p-3 p-md-4 rounded-3 bg-light border mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-3"><i class="bi bi-shield-lock me-2"></i>2. Account Security</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                                {{ form.password }}
+                                {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="{{ form.confirm_password.id_for_label }}">{{ form.confirm_password.label }}</label>
+                                {{ form.confirm_password }}
+                                {% if form.confirm_password.errors %}<div class="text-danger small mt-1">{{ form.confirm_password.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Location -->
+                    <div class="p-3 p-md-4 rounded-3 bg-light border mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-3"><i class="bi bi-geo-alt me-2"></i>3. Location</h2>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">{{ form.country.label }}</label>
+                                {{ form.country }}
+                                {% if form.country.errors %}<div class="text-danger small mt-1">{{ form.country.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold" for="{{ form.state.id_for_label }}">{{ form.state.label }}</label>
+                                {{ form.state }}
+                                {% if form.state.errors %}<div class="text-danger small mt-1">{{ form.state.errors|striptags }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold" for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>
+                                {{ form.city }}
+                                {% if form.city.errors %}<div class="text-danger small mt-1">{{ form.city.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Skills and Interests -->
+                    <div class="p-3 p-md-4 rounded-3 bg-light border mb-4">
+                        <h2 class="h6 fw-bold text-primary mb-3"><i class="bi bi-stars me-2"></i>4. Skills &amp; Interests</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="{{ form.skills.id_for_label }}">{{ form.skills.label }}</label>
+                                {{ form.skills }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="{{ form.interests.id_for_label }}">{{ form.interests.label }}</label>
+                                {{ form.interests }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 5: Terms and Conditions -->
+                    <div class="p-3 rounded-3 border bg-white mb-4">
+                        <div class="form-check">
+                            {{ form.accept_terms }}
+                            <label class="form-check-label small" for="{{ form.accept_terms.id_for_label }}">
+                                {{ form.accept_terms.label }} (<a href="{% url 'core:terms' %}" target="_blank">Terms</a> &amp; <a href="{% url 'core:community_guidelines' %}" target="_blank">Community Guidelines</a>)
+                            </label>
+                            {% if form.accept_terms.errors %}<div class="text-danger small mt-1">{{ form.accept_terms.errors|striptags }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-th-primary w-100 py-3 fw-semibold">
+                        <i class="bi bi-check-circle me-2"></i>Create THUNAIVAN Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

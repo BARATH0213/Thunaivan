@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Help Offer Management – THUNAIVAN Admin Portal{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='offers' %}
+
+    <div class="th-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <h2 class="h5 fw-bold mb-0">Help Offer Management</h2>
+            <form method="get" class="d-flex flex-wrap gap-2">
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search helper or request...">
+                <select name="status" class="form-select form-select-sm" style="width:auto;">
+                    <option value="">All Statuses</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-th-primary btn-sm">Filter</button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead>
+                    <tr>
+                        <th>Help Request</th>
+                        <th>Helper</th>
+                        <th>Service Type</th>
+                        <th>Message</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for offer in page_obj %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'requests:detail' offer.help_request.pk %}" class="fw-semibold text-decoration-none">{{ offer.help_request.title|truncatechars:40 }}</a>
+                                <div class="small text-muted">Seeker: @{{ offer.help_request.seeker.username }}</div>
+                            </td>
+                            <td class="small fw-semibold">@{{ offer.helper.username }}</td>
+                            <td><span class="badge bg-info-subtle text-dark border">{{ offer.get_service_type_display }}</span></td>
+                            <td class="small text-muted">{{ offer.message|truncatewords:14 }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ offer.get_status_display }}</span></td>
+                            <td class="small text-muted">{{ offer.created_at|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No help offers recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

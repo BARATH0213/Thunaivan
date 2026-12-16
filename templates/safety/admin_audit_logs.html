@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Moderation Audit Logs – Trust &amp; Safety{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='trust' %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Immutable Moderation Audit Logs</h3>
+        <a href="{% url 'safety:admin_trust_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Reports</a>
+    </div>
+
+    <div class="th-card p-4">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-5">
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search action, incident ID, actor, or target user...">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-th-primary btn-sm">Filter</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Timestamp</th><th>Action</th><th>Actor</th><th>Target User</th><th>Incident</th><th>Reason / Details</th></tr></thead>
+                <tbody>
+                    {% for log in page_obj %}
+                        <tr>
+                            <td class="small text-muted text-nowrap">{{ log.created_at|date:"M d, Y H:i" }}</td>
+                            <td class="small fw-semibold">{{ log.action }}</td>
+                            <td class="small">{% if log.actor %}@{{ log.actor.username }}{% else %}System{% endif %}</td>
+                            <td class="small">{% if log.related_user %}@{{ log.related_user.username }}{% else %}—{% endif %}</td>
+                            <td class="small"><code>{{ log.incident_id|default:'—' }}</code></td>
+                            <td class="small text-muted">{{ log.reason }} {% if log.details %}({{ log.details }}){% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-muted text-center">No audit entries yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

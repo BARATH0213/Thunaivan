@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Blocked Users – THUNAIVAN Safety Centre{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="th-card p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h2 class="fw-bold mb-1">Blocked Users</h2>
+                        <p class="text-muted small mb-0">Blocking prevents direct messages, new offers, and precise location access without marking the other person as guilty.</p>
+                    </div>
+                    <a href="{% url 'safety:centre' %}" class="btn btn-outline-secondary btn-sm">Back</a>
+                </div>
+
+                {% for b in blocks %}
+                    <div class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-bold">{{ b.blocked.profile.display_name }} (@{{ b.blocked.username }})</div>
+                            <div class="small text-muted">
+                                Blocked {{ b.created_at|date:"M d, Y" }}
+                                {% if b.is_protective_separation %}&middot; <span class="badge bg-info-subtle text-dark">Temporary Safety Separation</span>{% endif %}
+                            </div>
+                        </div>
+                        <form method="post" action="{% url 'safety:unblock_user' b.blocked.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Unblock</button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p class="text-muted text-center py-4 mb-0">You have not blocked any accounts.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

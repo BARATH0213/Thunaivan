@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Requests – Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='requests' %}
+
+    <div class="th-card p-4">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-5">
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search request title or seeker username">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-th-primary">Filter</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Seeker</th>
+                        <th>Status</th>
+                        <th>Visibility</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in page_obj %}
+                        <tr>
+                            <td><a href="{% url 'requests:detail' r.pk %}">{{ r.title }}</a></td>
+                            <td>{{ r.category.name }}</td>
+                            <td>@{{ r.seeker.username }}</td>
+                            <td><span class="badge {{ r.status_badge_class }}">{{ r.get_status_display }}</span></td>
+                            <td>
+                                {% if r.is_active %}<span class="badge bg-success">Visible</span>
+                                {% else %}<span class="badge bg-danger">Removed</span>{% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'core:admin_toggle_request' r.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm {% if r.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                        {% if r.is_active %}Remove{% else %}Restore{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-muted text-center">No help requests found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}

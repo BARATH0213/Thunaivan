@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}THUNAIVAN Safety Centre – Trust &amp; Protection{% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% if user.is_authenticated %}<div class="workspace-shell">{% include 'partials/user_workspace_nav.html' %}<div>{% endif %}
+
+    <div class="th-card p-4 p-md-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#f0fdfa);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-success-subtle text-success border mb-2"><i class="bi bi-shield-check me-1"></i>THUNAIVAN Safety Centre</span>
+                <h1 class="h2 fw-bold mb-1">Your Safety &amp; Privacy Controls</h1>
+                <p class="text-muted mb-0">Manage verified local emergency helplines, trusted contacts, safety check-ins, blocked accounts, location privacy, and reports.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+                <a href="{% url 'safety:emergency' %}" class="btn btn-danger"><i class="bi bi-telephone-fill me-1"></i>Emergency Assistance</a>
+                <a href="{% url 'safety:my_reports' %}" class="btn btn-th-outline">My Reports</a>
+            </div>
+        </div>
+    </div>
+
+    {% if active_restrictions %}
+        <div class="alert alert-warning mb-4">
+            <h2 class="h6 fw-bold mb-1"><i class="bi bi-exclamation-circle me-1"></i>Active Account Restrictions</h2>
+            {% for rest in active_restrictions %}
+                <div class="small mb-1">
+                    <strong>{{ rest.get_restriction_type_display }}:</strong> {{ rest.reason }}
+                    {% if rest.expires_at %}(Expires {{ rest.expires_at|date:"M d, Y H:i" }}){% endif %}
+                </div>
+            {% endfor %}
+            <a href="{% url 'safety:appeals' %}" class="btn btn-sm btn-outline-dark mt-2">Submit an Appeal</a>
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- 1. Emergency Assistance -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-telephone-outbound text-danger me-2"></i>Emergency Assistance ({{ user_country }})</h2>
+                    <a href="{% url 'safety:emergency' %}" class="small">All Countries</a>
+                </div>
+                <div class="alert safety-banner small py-2 mb-3">
+                    THUNAIVAN is <strong>not</strong> a replacement for police, ambulance, or emergency services. Tapping a number opens your device dialler without placing an automatic call.
+                </div>
+                <div class="d-grid gap-2">
+                    {% for c in emergency_contacts %}
+                        <a href="tel:{{ c.phone_number }}" class="btn btn-outline-danger text-start d-flex justify-content-between align-items-center">
+                            <span><strong>{{ c.phone_number }}</strong> – {{ c.service_name }}</span>
+                            <i class="bi bi-telephone-fill"></i>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Safety Check-in -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-clock-history text-primary me-2"></i>Safety Check-In</h2>
+                <p class="small text-muted mb-3">
+                    Set a reminder timer before an in-person or nearby help session. If you do not check in before the timer expires, THUNAIVAN notifies your selected trusted contacts (this is a notification tool, not an emergency rescue service).
+                </p>
+
+                {% if active_checkin %}
+                    <div class="alert alert-info mb-3">
+                        <div class="fw-bold">Active Check-In ({{ active_checkin.duration_minutes }} min)</div>
+                        <div class="small">Due at: {{ active_checkin.due_at|date:"M d, Y H:i" }}</div>
+                        {% if active_checkin.note %}<div class="small text-muted">Note: {{ active_checkin.note }}</div>{% endif %}
+                        <div class="d-flex gap-2 mt-3">
+                            <form method="post" action="{% url 'safety:checkin_action' active_checkin.pk 'confirm' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success btn-sm">Confirm I Am Safe</button>
+                            </form>
+                            <form method="post" action="{% url 'safety:checkin_action' active_checkin.pk 'cancel' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Cancel Check-In</button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <form method="post" action="{% url 'safety:start_checkin' %}">
+                        {% csrf_token %}
+                        <div class="row g-2 mb-3">
+                            <div class="col-sm-5">
+                                <label class="form-label small fw-semibold" for="{{ checkin_form.duration_minutes.id_for_label }}">Duration</label>
+                                {{ checkin_form.duration_minutes }}
+                            </div>
+                            <div class="col-sm-7">
+                                <label class="form-label small fw-semibold" for="{{ checkin_form.note.id_for_label }}">Note (optional)</label>
+                                {{ checkin_form.note }}
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-th-primary btn-sm">Start Safety Check-In</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 3. Trusted Contacts -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-people text-success me-2"></i>Trusted Contacts (Up to 3)</h2>
+                <p class="small text-muted mb-3">Voluntarily add up to 3 people who can be notified if you miss a Safety Check-In. Your GPS location is never shared without explicit consent.</p>
+
+                {% for tc in trusted_contacts %}
+                    <div class="border rounded-3 p-2 px-3 mb-2 d-flex justify-content-between align-items-center">
+                        <div class="small">
+                            <strong>{{ tc.name }}</strong> {% if tc.relationship %}({{ tc.relationship }}){% endif %}
+                            <div class="text-muted">{{ tc.email|default:tc.phone_number }}</div>
+                        </div>
+                        <form method="post" action="{% url 'safety:delete_trusted_contact' tc.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p class="small text-muted">No trusted contacts added yet.</p>
+                {% endfor %}
+
+                {% if trusted_contacts.count < 3 %}
+                    <form method="post" action="{% url 'safety:add_trusted_contact' %}" class="mt-3 pt-3 border-top">
+                        {% csrf_token %}
+                        <div class="row g-2">
+                            <div class="col-sm-6">{{ contact_form.name }}</div>
+                            <div class="col-sm-6">{{ contact_form.relationship }}</div>
+                            <div class="col-sm-6">{{ contact_form.email }}</div>
+                            <div class="col-sm-6">{{ contact_form.phone_number }}</div>
+                        </div>
+                        <div class="form-check mt-2 mb-2">
+                            {{ contact_form.notify_on_checkin_miss }}
+                            <label class="form-check-label small" for="{{ contact_form.notify_on_checkin_miss.id_for_label }}">Notify if I miss a Safety Check-In</label>
+                        </div>
+                        <button type="submit" class="btn btn-th-outline btn-sm">Add Trusted Contact</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 4. Privacy, Blocking & Guidelines -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-lock text-warning me-2"></i>Privacy, Blocking &amp; Guidelines</h2>
+                <div class="d-grid gap-2 mb-3">
+                    <a href="{% url 'safety:blocked_users' %}" class="btn btn-light border text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-slash-circle me-2"></i>Blocked Users ({{ blocked_users.count }})</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-light border text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-geo-alt me-2"></i>Location Sharing Settings</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <a href="{% url 'safety:my_reports' %}" class="btn btn-light border text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-flag me-2"></i>My Submitted Reports</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <a href="{% url 'safety:appeals' %}" class="btn btn-light border text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-chat-square-text me-2"></i>Restrictions &amp; Appeals</span>
+                        <span>&rarr;</span>
+                    </a>
+                </div>
+                <h3 class="h6 fw-bold small">Community Guidelines</h3>
+                <ul class="small text-muted mb-0 ps-3">
+                    <li>Treat every member with dignity; harassment, fraud, stalking, and threats are prohibited.</li>
+                    <li>Never share passwords, financial details, or private home addresses publicly.</li>
+                    <li>Reports are reviewed fairly by moderators; a report never automatically deems someone guilty.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {% if user.is_authenticated %}</div></div>{% endif %}
+</div>
+{% endblock %}

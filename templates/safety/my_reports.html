@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}My Submitted Reports – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">My Submitted Reports</h2>
+            <p class="text-muted small mb-0">Track the review status of incidents you reported.</p>
+        </div>
+        <a href="{% url 'safety:centre' %}" class="btn btn-th-outline btn-sm">Safety Centre</a>
+    </div>
+
+    <div class="th-card p-4">
+        {% for rep in reports %}
+            <div class="border-bottom pb-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                    <div>
+                        <code class="fw-bold">{{ rep.incident_id }}</code>
+                        <span class="badge bg-light text-dark border ms-2">{{ rep.get_category_display }}</span>
+                        <span class="badge bg-primary ms-1">{{ rep.get_status_display }}</span>
+                    </div>
+                    <small class="text-muted">{{ rep.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <p class="small mb-1"><strong>Reported User:</strong> {{ rep.reported_user.profile.display_name }}</p>
+                <p class="small text-muted mb-0">{{ rep.public_status_note|default:"Under Trust & Safety review." }}</p>
+            </div>
+        {% empty %}
+            <p class="text-muted text-center py-4 mb-0">You have not submitted any safety reports.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

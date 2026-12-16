@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Appeals &amp; Restrictions – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="th-card p-4">
+                <h3 class="fw-bold mb-2">Submit an Appeal</h3>
+                <p class="small text-muted mb-4">If your account has a restriction, suspension, or ban, you may request an independent moderator review.</p>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-th-primary px-4">Submit Appeal</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="th-card p-4 mb-4">
+                <h5 class="fw-bold mb-3">Your Appeal History</h5>
+                {% for ap in appeals %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ ap.appeal_reason }}</strong>
+                            <span class="badge bg-light text-dark border">{{ ap.get_status_display }}</span>
+                        </div>
+                        <small class="text-muted">Submitted {{ ap.created_at|date:"M d, Y" }}</small>
+                        {% if ap.decision_notes %}<div class="small text-muted mt-1">Decision: {{ ap.decision_notes }}</div>{% endif %}
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">No appeals submitted.</p>
+                {% endfor %}
+            </div>
+
+            <div class="th-card p-4">
+                <h5 class="fw-bold mb-3">Account Restrictions</h5>
+                {% for r in restrictions %}
+                    <div class="border-bottom pb-2 mb-2 small">
+                        <strong>{{ r.get_restriction_type_display }}</strong>
+                        {% if r.is_active %}<span class="badge bg-warning text-dark ms-1">Active</span>{% else %}<span class="badge bg-secondary ms-1">Lifted/Expired</span>{% endif %}
+                        <div class="text-muted">{{ r.reason }}</div>
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">Your account has no restrictions.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center align-items-center g-4">
+        <div class="col-lg-5 d-none d-lg-block">
+            <div class="p-4 rounded-4 text-white" style="background:linear-gradient(135deg,#1d2c6e,#0d9488);">
+                <span class="badge bg-white bg-opacity-25 text-white mb-3">Welcome Back to THUNAIVAN</span>
+                <h2 class="fw-bold mb-2">Helping Each Other Across the World.</h2>
+                <p class="small opacity-90 mb-4">“உலகம் முழுவதும் ஒருவருக்கொருவர் துணை”</p>
+                <div class="d-grid gap-3 small">
+                    <div class="d-flex gap-2 align-items-center"><i class="bi bi-chat-heart-fill text-warning fs-5"></i><span>Continue your private conversations and active help requests</span></div>
+                    <div class="d-flex gap-2 align-items-center"><i class="bi bi-award-fill text-warning fs-5"></i><span>Track your THUNAIVAN STAR contributions and certificates</span></div>
+                    <div class="d-flex gap-2 align-items-center"><i class="bi bi-shield-check text-warning fs-5"></i><span>Manage Safety Centre preferences and Trusted Contacts</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8 col-lg-5">
+            <div class="th-card p-4 p-md-5">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Logo" class="brand-logo-img">
+                    <div>
+                        <h1 class="h4 fw-bold mb-0">Sign In to THUNAIVAN</h1>
+                        <span class="small text-muted">Access your global community workspace</span>
+                    </div>
+                </div>
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="d-flex justify-content-between align-items-center mb-3 small">
+                        <a href="{% url 'accounts:password_reset' %}" class="text-decoration-none">Forgot password?</a>
+                        <a href="{% url 'safety:centre' %}" class="text-muted text-decoration-none"><i class="bi bi-shield-check me-1"></i>Safety Help</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-th-primary w-100 py-2">Login</button>
+                </form>
+
+                <hr class="my-4">
+                <p class="text-center small text-muted mb-1">
+                    New to THUNAIVAN? <a href="{% url 'accounts:register' %}" class="fw-semibold text-decoration-none">Join with Email OTP</a>
+                </p>
+                <p class="text-center small text-muted mb-0">
+                    Account suspended or banned? <a href="{% url 'safety:appeal_access' %}" class="fw-semibold text-decoration-none">Submit an Appeal</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

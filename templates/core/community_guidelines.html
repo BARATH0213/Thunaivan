@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Community Guidelines – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="th-card p-4 p-lg-5">
+                <span class="badge bg-success-subtle text-success mb-2">Respect &amp; Kindness</span>
+                <h1 class="fw-bold mb-2">THUNAIVAN Community Guidelines</h1>
+                <p class="text-muted mb-4">Standards that keep THUNAIVAN welcoming, trustworthy, and fair for everyone.</p>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <h2 class="h6 fw-bold"><i class="bi bi-heart-fill text-danger me-2"></i>Be Respectful &amp; Kind</h2>
+                            <p class="small text-muted mb-0">Treat seekers and helpers with patience and dignity across cultures, languages, and skill levels.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <h2 class="h6 fw-bold"><i class="bi bi-check-circle-fill text-success me-2"></i>Be Honest &amp; Clear</h2>
+                            <p class="small text-muted mb-0">Describe requests accurately and communicate expectations upfront—especially whether help is free or paid.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <h2 class="h6 fw-bold"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Protect Privacy</h2>
+                            <p class="small text-muted mb-0">Do not demand private contact numbers, passwords, or financial credentials. Keep coordination inside THUNAIVAN.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <h2 class="h6 fw-bold"><i class="bi bi-flag-fill text-warning me-2"></i>Report Fairly</h2>
+                            <p class="small text-muted mb-0">Use Report User when something feels unsafe or inappropriate. False or coordinated malicious reporting violates community trust.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex flex-wrap gap-2">
+                    <a href="{% url 'safety:centre' %}" class="btn btn-th-primary">Open Safety Centre</a>
+                    <a href="{% url 'core:how_it_works' %}" class="btn btn-th-outline">How THUNAIVAN Works</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

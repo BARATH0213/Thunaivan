@@ -1,0 +1,345 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="description" content="THUNAIVAN (துணைவன்) – Helping Each Other Across the World. A global community-helping platform built on kindness, trust, and support.">
+    <title>{% block title %}THUNAIVAN (துணைவன்) – Helping Each Other Across the World{% endblock %}</title>
+    <meta name="theme-color" content="#271b66">
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/favicon-16x16.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="manifest" href="{% static 'site.webmanifest' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}?v=20261216c" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var navEntries = window.performance && window.performance.getEntriesByType
+                    ? window.performance.getEntriesByType('navigation')
+                    : [];
+                var navType = navEntries.length ? navEntries[0].type : 'navigate';
+                if (!navEntries.length && window.performance && window.performance.navigation) {
+                    var legacyType = window.performance.navigation.type;
+                    if (legacyType === 1) navType = 'reload';
+                    else if (legacyType === 2) navType = 'back_forward';
+                }
+                var sameOriginRef = Boolean(document.referrer && document.referrer.indexOf(window.location.origin) === 0);
+                var shouldPlay = (navType === 'navigate') && !sameOriginRef;
+                if (shouldPlay) {
+                    document.documentElement.classList.add('th-intro-active');
+                }
+                if (window.localStorage && window.localStorage.getItem('thSidebarCollapsed') === '1') {
+                    document.documentElement.classList.add('th-sidebar-collapsed');
+                }
+                var isAdminRoute = /^\/(admin-portal|safety\/admin|appreciation\/admin)\//.test(window.location.pathname);
+                var switchTarget = '';
+                try { switchTarget = window.sessionStorage ? (window.sessionStorage.getItem('thPortalSwitch') || '') : ''; } catch (e) {}
+                var refPath = '';
+                try { refPath = document.referrer ? new URL(document.referrer).pathname : ''; } catch (e) {}
+                var fromAdminRef = /^\/(admin-portal|safety\/admin|appreciation\/admin)\//.test(refPath);
+                if (switchTarget === 'admin' || (isAdminRoute && sameOriginRef && !fromAdminRef)) {
+                    document.documentElement.classList.add('th-portal-transitioning', 'th-portal-mode-admin');
+                    try { window.sessionStorage.removeItem('thPortalSwitch'); } catch (e) {}
+                } else if (switchTarget === 'user' || (!isAdminRoute && sameOriginRef && fromAdminRef)) {
+                    document.documentElement.classList.add('th-portal-transitioning', 'th-portal-mode-user');
+                    try { window.sessionStorage.removeItem('thPortalSwitch'); } catch (e) {}
+                }
+            } catch (e) {}
+        })();
+    </script>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% if request.resolver_match.url_name != 'uat_gate' %}
+    <div id="thIntroOverlay"
+         class="th-intro-overlay"
+         aria-hidden="true"
+         data-globe-src="{% static 'images/intro/intro-globe.png' %}"
+         data-left-src="{% static 'images/intro/intro-left-hand.png' %}"
+         data-right-src="{% static 'images/intro/intro-right-hand.png' %}"
+         data-full-src="{% static 'images/thunaivan-logo.png' %}">
+        <canvas id="thIntroCanvas" class="th-intro-canvas"></canvas>
+    </div>
+    {% endif %}
+    {% if request.resolver_match.url_name != 'uat_gate' %}
+    <div id="thPortalTransition" class="th-portal-transition" aria-hidden="true">
+        <div class="th-portal-transition-card">
+            <div class="th-portal-ring">
+                <span class="th-portal-emblem"><i class="bi bi-shield-lock-fill"></i></span>
+            </div>
+            <h2 class="h4 fw-bold text-white mb-1 th-portal-title">Entering Admin Portal</h2>
+            <p class="small text-light opacity-75 mb-3 th-portal-subtitle">THUNAIVAN Operations, Trust &amp; Governance Mode</p>
+            <div class="th-portal-progress"><span class="th-portal-progress-bar"></span></div>
+        </div>
+    </div>
+    {% endif %}
+    {% if is_uat_environment %}
+    <div class="bg-warning text-dark text-center py-2 px-3 small fw-bold border-bottom border-dark-subtle">
+        <i class="bi bi-cone-striped me-1"></i> TESTING / STAGING — UAT PORTAL ({{ thunaivan_environment|upper }}) &bull; Isolated Test Database &bull; Do Not Use Real Production Data
+    </div>
+    {% endif %}
+
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-xl navbar-thunaivan" aria-label="Primary navigation">
+            <div class="container">
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated and request.resolver_match.url_name != 'uat_gate' %}
+                    <button class="btn btn-th-outline btn-sm d-lg-none px-2" type="button" data-sidebar-open aria-label="Open side navigation menu" title="Open Menu">
+                        <i class="bi bi-layout-sidebar-inset"></i>
+                    </button>
+                    {% endif %}
+                    <a class="brand-mark me-3" href="{% url 'core:home' %}">
+                    <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Helping Hands Logo" class="brand-logo-img">
+                    <span>
+                        <span class="brand-title d-block fs-5">THUNAIVAN</span>
+                        <span class="brand-tamil">துணைவன்</span>
+                    </span>
+                </a>
+                </div>
+
+                <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'core:home' %}">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'browse' %}active{% endif %}" href="{% url 'requests:browse' %}">Explore Help</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'offer_help' %}active{% endif %}" href="{% url 'requests:offer_help' %}">Offer Help</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'how_it_works' %}active{% endif %}" href="{% url 'core:how_it_works' %}">How It Works</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.namespace == 'safety' %}active{% endif %}" href="{% url 'safety:centre' %}">
+                                <i class="bi bi-shield-check text-success me-1"></i>Safety Centre
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'core:about' %}">About Us</a>
+                        </li>
+                    </ul>
+
+                    <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 nav-actions pb-3 pb-xl-0">
+                        {% if user.is_authenticated %}
+                            <div class="d-flex align-items-center gap-2">
+                                <a class="btn btn-th-outline btn-sm position-relative" href="{% url 'messaging:inbox' %}" title="Messages" aria-label="Messages">
+                                    <i class="bi bi-chat-dots"></i>
+                                    <span class="d-xl-none ms-1">Messages</span>
+                                    {% if unread_messages_count %}
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_messages_count }}</span>
+                                    {% endif %}
+                                </a>
+                                <a class="btn btn-th-outline btn-sm position-relative" href="{% url 'notifications:list' %}" title="Notifications" aria-label="Notifications">
+                                    <i class="bi bi-bell"></i>
+                                    <span class="d-xl-none ms-1">Notifications</span>
+                                    {% if unread_notifications_count %}
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
+                                    {% endif %}
+                                </a>
+                                {% if user.is_staff %}
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-warning btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Admin notifications">
+                                        <i class="bi bi-bell-fill"></i>
+                                        {% if admin_unread_notifications_count %}
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ admin_unread_notifications_count }}</span>
+                                        {% endif %}
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end shadow border-0 p-0 admin-notif-dropdown">
+                                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                                            <strong class="small">Admin Alerts ({{ admin_unread_notifications_count }})</strong>
+                                            <a href="{% url 'core:admin_notifications' %}" class="small text-decoration-none">View All</a>
+                                        </div>
+                                        {% if admin_recent_notifications %}
+                                            {% for an in admin_recent_notifications %}
+                                            <a href="{% url 'core:admin_notification_read' an.pk %}" class="dropdown-item py-2 px-3 border-bottom text-wrap admin-notif-item {% if not an.is_read %}unread{% endif %}">
+                                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                                    <strong class="small">{{ an.title }}</strong>
+                                                    {% if not an.is_read %}<span class="badge bg-success">New</span>{% endif %}
+                                                </div>
+                                                <div class="small text-muted">{{ an.message|truncatewords:14 }}</div>
+                                                <div class="text-muted" style="font-size:0.72rem;">{{ an.created_at|timesince }} ago</div>
+                                            </a>
+                                            {% endfor %}
+                                            <form method="post" action="{% url 'core:admin_notifications_mark_all_read' %}" class="p-2 border-top bg-light text-center">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-link text-decoration-none p-0">Mark all as read</button>
+                                            </form>
+                                        {% else %}
+                                            <div class="p-3 text-center text-muted small">No recent admin notifications.</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="dropdown">
+                                {% if is_admin_portal %}
+                                <button class="btn btn-th-admin-pill btn-sm dropdown-toggle d-flex align-items-center gap-2 w-100 justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="avatar-circle avatar-sm bg-warning text-dark" style="width:24px;height:24px;font-size:0.75rem;"><i class="bi bi-shield-lock-fill"></i></span>
+                                    <span>Admin</span>
+                                    <span class="badge bg-warning text-dark fw-bold" style="font-size:0.64rem;">ADMIN</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                    <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'core:dashboard' %}" data-portal-switch="user"><i class="bi bi-person-badge me-2"></i>User Portal</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form method="post" action="{% url 'accounts:logout' %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                                {% else %}
+                                <button class="btn btn-th-primary btn-sm dropdown-toggle d-flex align-items-center gap-2 w-100 justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    {% if user.profile.profile_photo %}
+                                        <img src="{{ user.profile.profile_photo.url }}" alt="{{ user.profile.display_name }}" class="avatar-circle avatar-sm" style="width:24px;height:24px;">
+                                    {% else %}
+                                        <span class="avatar-circle avatar-sm" style="width:24px;height:24px;font-size:0.7rem;">{{ user.profile.initials }}</span>
+                                    {% endif %}
+                                    <span>{{ user.profile.display_name|truncatewords:2 }}</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                    <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
+                                    {% if user.is_staff %}
+                                    <li><a class="dropdown-item text-primary fw-semibold" href="{% url 'core:admin_dashboard' %}" data-portal-switch="admin"><i class="bi bi-speedometer2 me-2"></i>Admin Portal</a></li>
+                                    {% endif %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form method="post" action="{% url 'accounts:logout' %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <a class="btn btn-th-outline btn-sm px-3" href="{% url 'accounts:login' %}">Login</a>
+                            <a class="btn btn-th-primary btn-sm px-3" href="{% url 'accounts:register' %}">Join THUNAIVAN</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    {% if user.is_authenticated and request.resolver_match.url_name != 'uat_gate' %}
+    <div class="th-portal-layout">
+        {% include 'partials/left_sidebar.html' %}
+        <div class="th-portal-main">
+    {% endif %}
+
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-xs border-0 rounded-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main>
+        {% if request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'uat_gate' %}
+        <div class="container pt-3 pb-0 th-back-bar">
+            <button type="button"
+                    class="btn btn-th-back"
+                    data-back-btn
+                    data-fallback-url="{% if user.is_authenticated %}{% url 'core:dashboard' %}{% else %}{% url 'core:home' %}{% endif %}"
+                    aria-label="Go back to previous page">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i><span>Back</span>
+            </button>
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer-thunaivan pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <a href="{% url 'core:home' %}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
+                            <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Helping Hands Logo" class="brand-logo-footer">
+                            <div>
+                                <h5 class="text-white fw-bold mb-0">THUNAIVAN <span class="text-warning">துணைவன்</span></h5>
+                                <small class="text-secondary">Helping Each Other Across the World</small>
+                            </div>
+                        </a>
+                    </div>
+                    <p class="small mb-3">
+                        "உலகம் முழுவதும் ஒருவருக்கொருவர் துணை" — A global community platform where people share knowledge, skills, everyday support, and kindness without barriers.
+                    </p>
+                    <div class="p-3 rounded-3 bg-dark border border-secondary border-opacity-25 small">
+                        <strong class="text-warning d-block mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Important Safety Notice</strong>
+                        THUNAIVAN is a community platform, not a police, medical, or emergency-response service. Always call your local emergency helpline in urgent danger.
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <h6 class="text-white fw-bold mb-3">Platform</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'core:home' %}">Home</a></li>
+                        <li><a href="{% url 'requests:browse' %}">Explore Help</a></li>
+                        <li><a href="{% url 'requests:offer_help' %}">Offer Help</a></li>
+                        <li><a href="{% url 'requests:nearby_hub' %}">Nearby Help</a></li>
+                        <li><a href="{% url 'appreciation:impact_wall' %}">Impact Wall</a></li>
+                        <li><a href="{% url 'core:how_it_works' %}">How It Works</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <h6 class="text-white fw-bold mb-3">Community &amp; Support</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'core:about' %}">About THUNAIVAN</a></li>
+                        <li><a href="{% url 'core:contact' %}">Contact Us</a></li>
+                        <li><a href="{% url 'core:help_centre' %}">Help Centre</a></li>
+                        <li><a href="{% url 'accounts:helpers_directory' %}">Find Helpers</a></li>
+                        <li><a href="{% url 'appreciation:verify_certificate' %}">Verify Certificate</a></li>
+                        <li><a href="{% url 'core:report' %}">Report a Problem</a></li>
+                    </ul>
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <h6 class="text-white fw-bold mb-3">Trust, Safety &amp; Legal</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'safety:centre' %}">Safety Centre</a></li>
+                        <li><a href="{% url 'safety:emergency' %}">Emergency Assistance</a></li>
+                        <li><a href="{% url 'core:community_guidelines' %}">Community Guidelines</a></li>
+                        <li><a href="{% url 'core:privacy_policy' %}">Privacy Policy</a></li>
+                        <li><a href="{% url 'core:terms' %}">Terms and Conditions</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary my-4 opacity-25">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center small gap-2">
+                <span>&copy; {% now "Y" %} THUNAIVAN (துணைவன்). Built on kindness, trust, and global mutual support.</span>
+                <span class="text-secondary">Respectful &bull; Moderated &bull; Community-Driven</span>
+            </div>
+        </div>
+    </footer>
+
+    {% if user.is_authenticated and request.resolver_match.url_name != 'uat_gate' %}
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/intro.js' %}?v=20261216b"></script>
+    <script src="{% static 'js/main.js' %}?v=20261216b"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Find Helpers – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Find Community Helpers</h2>
+        <p class="text-muted">Search members around the world by skills, languages, or country.</p>
+    </div>
+
+    <form method="get" class="th-card p-3 mb-4">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search name, skills, languages, bio...">
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="skill" value="{{ skill_query }}" class="form-control" placeholder="Filter by skill (e.g., Python)">
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="country" value="{{ country_query }}" list="countryOptions" class="form-control" placeholder="Filter by country">
+                <datalist id="countryOptions">
+                    {% for c in countries %}<option value="{{ c }}">{% endfor %}
+                </datalist>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-th-primary w-100">Search</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-4">
+        {% for prof in page_obj %}
+            <div class="col-md-6 col-lg-4">
+                <div class="th-card th-card-hover p-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        {% include 'partials/avatar.html' with profile=prof size='md' %}
+                        <div>
+                            <h6 class="fw-bold mb-0">
+                                <a href="{% url 'accounts:public_profile' prof.user.username %}" class="text-decoration-none text-dark">
+                                    {{ prof.display_name }}
+                                </a>
+                            </h6>
+                            <small class="text-muted">
+                                {% if prof.country %}<i class="bi bi-globe2 me-1"></i>{{ prof.country }}{% else %}Global Member{% endif %}
+                            </small>
+                        </div>
+                    </div>
+
+                    <p class="small text-muted mb-3 flex-grow-1">{{ prof.bio|default:"Ready to help the THUNAIVAN community."|truncatewords:20 }}</p>
+
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        {% for s in prof.skills_list|slice:":5" %}
+                            <span class="skill-pill">{{ s }}</span>
+                        {% empty %}
+                            <span class="small text-muted">General Community Helper</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                        <span class="text-warning fw-semibold">
+                            {% if prof.avg_rating %}{{ prof.avg_rating|floatformat:1 }} <i class="bi bi-star-fill"></i> ({{ prof.review_total }}){% else %}New Helper{% endif %}
+                        </span>
+                        <a href="{% url 'accounts:public_profile' prof.user.username %}" class="btn btn-th-outline btn-sm">View Profile</a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="th-card p-5 text-center">
+                    <p class="text-muted mb-0">No helpers matched your search filters.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% include 'partials/pagination.html' %}
+</div>
+{% endblock %}

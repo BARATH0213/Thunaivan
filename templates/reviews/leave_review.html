@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Leave Review – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="th-card p-4 p-md-5">
+                <h2 class="fw-bold mb-1">Rate Your Experience</h2>
+                <p class="text-muted small mb-4">
+                    Leave feedback for <strong>{{ reviewee.profile.display_name }}</strong> on
+                    <em>“{{ connection.help_request.title }}”</em>.
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-th-primary px-4">Submit Review</button>
+                        <a href="{% url 'reviews:hub' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

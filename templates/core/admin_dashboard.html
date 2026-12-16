@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Portal – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='overview' %}
+
+    <!-- Real Database Portal KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Total Users</div>
+                <div class="fs-3 fw-bold text-primary">{{ stats.total_users }}</div>
+                <div class="small text-muted">{{ stats.new_registrations }} new today &middot; {{ stats.active_users }} active</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Help Requests</div>
+                <div class="fs-3 fw-bold text-dark">{{ stats.total_requests }}</div>
+                <div class="small text-muted">{{ stats.pending_requests }} pending &middot; {{ stats.completed_requests }} completed</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Help Offers</div>
+                <div class="fs-3 fw-bold text-warning">{{ stats.total_offers }}</div>
+                <div class="small text-muted">{{ stats.total_connections }} connections</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Nearby Help</div>
+                <div class="fs-3 fw-bold text-info">{{ stats.nearby_requests_count }}</div>
+                <div class="small text-muted">{{ stats.nearby_active_count }} active now</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Safety &amp; Suspensions</div>
+                <div class="fs-3 fw-bold text-danger">{{ stats.safety_pending_investigations }}</div>
+                <div class="small text-muted">{{ stats.suspended_users }} suspended &middot; {{ stats.banned_users }} banned</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="th-card p-3 h-100">
+                <div class="small text-muted">Community Impact</div>
+                <div class="fs-3 fw-bold text-success">{{ stats.impact_verified_total }}</div>
+                <div class="small text-muted">{{ stats.impact_free_total }} free &middot; {{ stats.impact_paid_total }} paid</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real Backend Data Charts -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Help Request Lifecycle Breakdown</h2>
+                <div style="height:220px;"><canvas id="requestsChart" aria-label="Help requests status chart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Verified Community Contributions (Equal Recognition)</h2>
+                <div style="height:220px;"><canvas id="contributionsChart" aria-label="Verified contributions chart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Recent Help Requests</h2>
+                    <a href="{% url 'core:admin_requests' %}" class="small">Manage All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Title</th><th>Seeker</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for r in recent_requests %}
+                                <tr>
+                                    <td><a href="{% url 'requests:detail' r.pk %}" class="text-decoration-none">{{ r.title|truncatechars:38 }}</a></td>
+                                    <td>{{ r.seeker.username }}</td>
+                                    <td><span class="badge {{ r.status_badge_class }}">{{ r.get_status_display }}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3" class="text-muted">No requests yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Recent Safety Reports</h2>
+                    <a href="{% url 'core:admin_reports' %}" class="small">Review All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Category</th><th>Reported User</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for rep in recent_reports %}
+                                <tr>
+                                    <td>{{ rep.get_category_display }}</td>
+                                    <td>@{{ rep.reported_user.username }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ rep.get_status_display }}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3" class="text-muted">No safety reports yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+    const reqCtx = document.getElementById('requestsChart');
+    if (reqCtx) {
+        new Chart(reqCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Open / Notified', 'In Progress / Connected', 'Completed', 'Cancelled / Other'],
+                datasets: [{
+                    data: [
+                        {{ chart_data.requests_open|default:0 }},
+                        {{ chart_data.requests_in_progress|default:0 }},
+                        {{ chart_data.requests_completed|default:0 }},
+                        {{ chart_data.requests_other|default:0 }}
+                    ],
+                    backgroundColor: ['#16a34a', '#273b91', '#0d9488', '#cbd5e1']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+    const contribCtx = document.getElementById('contributionsChart');
+    if (contribCtx) {
+        new Chart(contribCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Free Verified Helps', 'Paid Verified Helps'],
+                datasets: [{
+                    label: 'Contributions',
+                    data: [{{ chart_data.free_contributions|default:0 }}, {{ chart_data.paid_contributions|default:0 }}],
+                    backgroundColor: ['#0d9488', '#ea580c'],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

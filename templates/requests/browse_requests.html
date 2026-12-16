@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Help – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div>
+            <span class="badge bg-primary-subtle text-primary mb-1">Global Community Feed</span>
+            <h1 class="h2 fw-bold mb-1">Explore Help Requests</h1>
+            <p class="text-muted mb-0">Filter by keyword, category, country, service type, or date to find people you can support.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-outline"><i class="bi bi-geo-alt me-1"></i>Nearby Help</a>
+            <a href="{% url 'requests:create' %}" class="btn btn-th-accent"><i class="bi bi-plus-circle me-1"></i>Request Help</a>
+        </div>
+    </div>
+
+    <form id="explore-filter-form" method="get" class="th-card p-3 p-md-4 mb-4">
+        <div class="row g-2">
+            <div class="col-md-4 col-lg-3">
+                <label for="id_explore_q" class="form-label small fw-semibold text-muted mb-1">Keyword</label>
+                <input id="id_explore_q" type="text" name="q" value="{{ q }}" class="form-control" placeholder="Python, resume, Tamil...">
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="id_explore_category" class="form-label small fw-semibold text-muted mb-1">Category</label>
+                <select id="id_explore_category" name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="id_explore_country" class="form-label small fw-semibold text-muted mb-1">Country / Location</label>
+                <input id="id_explore_country" type="text" name="country" value="{{ country }}" list="reqCountryList" class="form-control" placeholder="Any country">
+                <datalist id="reqCountryList">
+                    {% for c in countries %}<option value="{{ c }}">{% endfor %}
+                </datalist>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="id_explore_service" class="form-label small fw-semibold text-muted mb-1">Free / Paid / Either</label>
+                <select id="id_explore_service" name="service_type" class="form-select">
+                    <option value="">All Types</option>
+                    {% for val, label in service_type_choices %}
+                        <option value="{{ val }}" {% if service_type == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-1">
+                <label for="id_explore_date" class="form-label small fw-semibold text-muted mb-1">Date</label>
+                <select id="id_explore_date" name="date_range" class="form-select">
+                    <option value="">Any</option>
+                    <option value="today" {% if date_range == 'today' %}selected{% endif %}>Today</option>
+                    <option value="week" {% if date_range == 'week' %}selected{% endif %}>7 days</option>
+                    <option value="month" {% if date_range == 'month' %}selected{% endif %}>30 days</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-1">
+                <label for="id_explore_status" class="form-label small fw-semibold text-muted mb-1">Status</label>
+                <select id="id_explore_status" name="status" class="form-select">
+                    <option value="">All</option>
+                    {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-th-primary w-100">Filter</button>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+            <div class="d-flex align-items-center gap-2 small">
+                <label for="id_explore_sort" class="text-muted fw-semibold mb-0">Sort:</label>
+                <select id="id_explore_sort" name="sort" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                    <option value="newest" {% if sort == 'newest' or not sort %}selected{% endif %}>Newest first</option>
+                    <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+                    <option value="most_offers" {% if sort == 'most_offers' %}selected{% endif %}>Most offers</option>
+                </select>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="View layout toggle">
+                <button type="submit" name="view" value="grid" class="btn {% if view_mode != 'list' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    <i class="bi bi-grid-3x3-gap me-1"></i>Grid
+                </button>
+                <button type="submit" name="view" value="list" class="btn {% if view_mode == 'list' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                    <i class="bi bi-list-ul me-1"></i>List
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Loading Skeleton (shown briefly on filter submit) -->
+    <div id="explore-skeleton" class="row g-4 d-none mb-4" aria-hidden="true">
+        <div class="col-md-4"><div class="skeleton-card"><div class="skeleton-line w-50 mb-3"></div><div class="skeleton-line w-100 mb-2"></div><div class="skeleton-line w-75"></div></div></div>
+        <div class="col-md-4"><div class="skeleton-card"><div class="skeleton-line w-50 mb-3"></div><div class="skeleton-line w-100 mb-2"></div><div class="skeleton-line w-75"></div></div></div>
+        <div class="col-md-4"><div class="skeleton-card"><div class="skeleton-line w-50 mb-3"></div><div class="skeleton-line w-100 mb-2"></div><div class="skeleton-line w-75"></div></div></div>
+    </div>
+
+    <div id="explore-results">
+        {% if view_mode == 'list' %}
+            <div class="d-grid gap-3">
+                {% for req in page_obj %}
+                    <div class="th-card th-card-hover p-4">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                            <div>
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge bg-light text-dark border">{{ req.category.name }}</span>
+                                    <span class="badge bg-info-subtle text-dark border">{{ req.get_service_type_display }}</span>
+                                    <span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
+                                </div>
+                                <h2 class="h5 fw-bold mb-1"><a href="{% url 'requests:detail' req.pk %}" class="text-decoration-none text-dark">{{ req.title }}</a></h2>
+                                <p class="small text-muted mb-1">{{ req.description|truncatewords:28 }}</p>
+                                <div class="small text-muted">{{ req.seeker.profile.display_name }} &bull; {{ req.country|default:'Global' }} &bull; {{ req.created_at|timesince }} ago</div>
+                            </div>
+                            <a href="{% url 'requests:detail' req.pk %}" class="btn btn-th-primary btn-sm flex-shrink-0">View Details</a>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="th-card p-5 text-center">
+                        <div class="category-icon-box mx-auto mb-3"><i class="bi bi-search"></i></div>
+                        <h2 class="h5 fw-bold">No requests match your current filters</h2>
+                        <p class="text-muted mb-3">Try clearing one of your filters or post a new request for the community.</p>
+                        <a href="{% url 'requests:browse' %}" class="btn btn-th-outline btn-sm">Clear All Filters</a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="row g-4">
+                {% for req in page_obj %}
+                    <div class="col-md-6 col-lg-4">
+                        {% include 'partials/request_card.html' with req=req %}
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="th-card p-5 text-center">
+                            <div class="category-icon-box mx-auto mb-3"><i class="bi bi-search"></i></div>
+                            <h2 class="h5 fw-bold">No requests match your current filters</h2>
+                            <p class="text-muted mb-3">Try clearing one of your filters or post a new request for the community.</p>
+                            <a href="{% url 'requests:browse' %}" class="btn btn-th-outline btn-sm">Clear All Filters</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    {% include 'partials/pagination.html' %}
+</div>
+{% endblock %}

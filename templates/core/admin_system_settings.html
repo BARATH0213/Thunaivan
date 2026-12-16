@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}System Settings – THUNAIVAN Admin Portal{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='settings' %}
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-hdd-network text-primary me-2"></i>Environment &amp; Portal Architecture</h2>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Active Environment</span>
+                        <span class="badge {% if env_info.environment == 'uat' %}bg-warning text-dark{% elif env_info.environment == 'production' %}bg-success{% else %}bg-secondary{% endif %}">{{ env_info.environment|upper }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Database Engine</span>
+                        <strong>{{ env_info.db_engine }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Database Target</span>
+                        <strong>{{ env_info.db_location }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Email Delivery Mode</span>
+                        <strong>{{ env_info.email_mode }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Debug Mode</span>
+                        <strong>{{ env_info.debug|yesno:"Enabled (Local/Test),Disabled (Hardened)" }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">UAT Access Protection Gate</span>
+                        <strong>{{ env_info.uat_gate_enabled|yesno:"Enabled,Disabled" }}</strong>
+                    </li>
+                </ul>
+                <div class="alert alert-light border small mt-3 mb-0">
+                    Credentials, secret keys, and SMTP passwords are read strictly from environment variables and never stored in code or displayed here.
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-1"><i class="bi bi-sliders text-warning me-2"></i>Nearby Help Configuration</h2>
+                <p class="small text-muted mb-3">Adjust waiting time before radius expansion (5 KM &rarr; 7 KM &rarr; 10 KM). Maximum radius is permanently capped at 10 KM.</p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for field in config_form %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-th-primary btn-sm px-4">Save System Settings</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

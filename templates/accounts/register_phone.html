@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Verify Mobile Number – Register on THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <div class="th-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex align-items-center gap-2 mb-2">
+                        <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Logo" class="brand-logo-img">
+                        <span class="brand-title fs-4">THUNAIVAN <span class="text-warning fw-semibold">துணைவன்</span></span>
+                    </div>
+                    <p class="small text-muted mb-0">“உலகம் முழுவதும் ஒருவருக்கொருவர் துணை”</p>
+                </div>
+
+                <div class="otp-steps-bar">
+                    <span class="otp-step-pill active">1. Mobile</span>
+                    <span class="otp-step-pill">2. Verify OTP</span>
+                    <span class="otp-step-pill">3. Details</span>
+                </div>
+
+                <h3 class="fw-bold mb-1">Verify Your Mobile Number</h3>
+                <p class="text-muted small mb-4">Enter your mobile number to receive a 6-digit verification code and start your free registration.</p>
+
+                <form id="send-otp-form" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ form.country_code.id_for_label }}">{{ form.country_code.label }}</label>
+                        {{ form.country_code }}
+                        {% if form.country_code.errors %}<div class="text-danger small mt-1">{{ form.country_code.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" for="{{ form.mobile_number.id_for_label }}">{{ form.mobile_number.label }}</label>
+                        {{ form.mobile_number }}
+                        <div class="form-text small">Your mobile number is kept private and used only for verification.</div>
+                        {% if form.mobile_number.errors %}<div class="text-danger small mt-1">{{ form.mobile_number.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <button type="submit" id="btn-send-otp" class="btn btn-th-primary w-100 py-2">
+                        <i class="bi bi-shield-check me-1"></i>Send OTP
+                    </button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Already have an account? <a href="{% url 'accounts:login' %}" class="fw-semibold">Login here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/otp_registration.js' %}"></script>
+{% endblock %}

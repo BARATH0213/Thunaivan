@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}My Help Offers – THUNAIVAN{% endblock %}
+{% block body_class %}has-mobile-dock{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="workspace-shell">
+        {% include 'partials/user_workspace_nav.html' %}
+
+        <div>
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">My Submitted Offers</h1>
+                    <p class="text-muted mb-0">Track the help requests you have offered to support.</p>
+                </div>
+                <a href="{% url 'requests:offer_help' %}" class="btn btn-th-primary">Find More Requests</a>
+            </div>
+
+            <div class="mb-4 d-flex flex-wrap gap-2">
+                <a href="{% url 'offers:my_offers' %}" class="btn btn-sm {% if not status_filter %}btn-th-primary{% else %}btn-th-outline{% endif %}">All</a>
+                {% for val, label in status_choices %}
+                    <a href="?status={{ val }}" class="btn btn-sm {% if status_filter == val %}btn-th-primary{% else %}btn-th-outline{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </div>
+
+            <div class="th-card p-4">
+                {% for offer in page_obj %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    <span class="badge bg-light text-dark border">{{ offer.get_status_display }}</span>
+                                    <span class="badge {{ offer.help_request.status_badge_class }}">{{ offer.help_request.get_status_display }}</span>
+                                    <span class="badge bg-info-subtle text-dark border">{{ offer.get_service_type_display }}</span>
+                                </div>
+                                <h2 class="h5 fw-bold mt-1 mb-1">
+                                    <a href="{% url 'requests:detail' offer.help_request.pk %}" class="text-decoration-none text-dark">{{ offer.help_request.title }}</a>
+                                </h2>
+                                <p class="small text-muted mb-1">{{ offer.message }}</p>
+                                <small class="text-muted">Seeker: {{ offer.help_request.seeker.profile.display_name }} &middot; Sent {{ offer.created_at|timesince }} ago</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                {% if offer.status == 'accepted' and offer.help_request.has_connection %}
+                                    <a href="{% url 'messaging:conversation' offer.help_request.connection.pk %}" class="btn btn-sm btn-th-primary">
+                                        <i class="bi bi-chat-dots me-1"></i>Open Chat
+                                    </a>
+                                {% elif offer.status == 'pending' %}
+                                    <form method="post" action="{% url 'offers:withdraw' offer.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Withdraw this offer?">Withdraw</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="text-center py-5">
+                        <div class="category-icon-box mx-auto mb-3"><i class="bi bi-hand-thumbs-up"></i></div>
+                        <p class="text-muted mb-3">You haven't submitted any offers yet.</p>
+                        <a href="{% url 'requests:offer_help' %}" class="btn btn-th-primary">Browse Open Requests</a>
+                    </div>
+                {% endfor %}
+                {% include 'partials/pagination.html' %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

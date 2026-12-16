@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Live Help – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="th-card p-4 p-lg-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#fff7ed);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-danger-subtle text-danger border mb-2"><i class="bi bi-broadcast me-1"></i>Live &amp; Real-Time Community Support</span>
+                <h1 class="h2 fw-bold mb-1">THUNAIVAN Live Help</h1>
+                <p class="text-muted mb-0">
+                    Connect quickly with active helpers online or start a consent-based Nearby Help search (5 KM &rarr; 7 KM &rarr; 10 KM maximum).
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="th-btn-pair">
+                    <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent"><i class="bi bi-geo-alt-fill me-1"></i>Nearby Live Search</a>
+                    <a href="{% url 'requests:create' %}" class="btn btn-th-primary"><i class="bi bi-plus-circle me-1"></i>Request Help</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="th-card p-4 h-100">
+                <span class="badge bg-warning-subtle text-dark border mb-2">Stage-Controlled Radius</span>
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-bullseye text-warning me-2"></i>5 KM &rarr; 7 KM &rarr; 10 KM</h2>
+                <p class="small text-muted mb-3">
+                    Live Nearby Search begins strictly at 5 KM and expands to 7 KM and 10 KM only when needed with your consent.
+                </p>
+                <a href="{% url 'requests:nearby_hub' %}" class="small fw-semibold text-decoration-none">Open Nearby Hub &rarr;</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="th-card p-4 h-100">
+                <span class="badge bg-success-subtle text-success border mb-2">Real-Time Status</span>
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-person-check-fill text-success me-2"></i>{{ live_online_count }} Helper{{ live_online_count|pluralize }} Live Now</h2>
+                <p class="small text-muted mb-3">
+                    {{ active_nearby_count }} active nearby live request{{ active_nearby_count|pluralize }} currently coordinating across the community.
+                </p>
+                <a href="{% url 'accounts:nearby_settings' %}" class="small fw-semibold text-decoration-none">Manage My Live Status &rarr;</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="th-card p-4 h-100">
+                <span class="badge bg-primary-subtle text-primary border mb-2">Consent &amp; Safety First</span>
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-shield-check text-primary me-2"></i>Google Maps Navigation</h2>
+                <p class="small text-muted mb-3">
+                    Exact GPS coordinates stay hidden until you select an accepted helper, with instant stop-sharing and safety controls.
+                </p>
+                <a href="{% url 'requests:community_board' %}" class="small fw-semibold text-decoration-none">Open Community Board &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Report Content – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="th-card p-4 p-md-5">
+                <h2 class="fw-bold mb-2"><i class="bi bi-flag text-danger me-2"></i>Submit a Safety Report</h2>
+                <p class="text-muted small mb-4">
+                    {% if reported_request %}
+                        Reporting help request: <strong>{{ reported_request.title }}</strong> (by {{ reported_request.seeker.profile.display_name }})
+                    {% elif reported_user %}
+                        Reporting user: <strong>{{ reported_user.profile.display_name }}</strong> (@{{ reported_user.username }})
+                    {% endif %}
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% if reported_request %}
+                        <input type="hidden" name="request_id" value="{{ reported_request.pk }}">
+                    {% endif %}
+                    {% if reported_user %}
+                        <input type="hidden" name="user_id" value="{{ reported_user.pk }}">
+                    {% endif %}
+
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger px-4">Submit Report</button>
+                        {% if reported_request %}
+                            <a href="{% url 'requests:detail' reported_request.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                        {% elif reported_user %}
+                            <a href="{% url 'accounts:public_profile' reported_user.username %}" class="btn btn-outline-secondary">Cancel</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

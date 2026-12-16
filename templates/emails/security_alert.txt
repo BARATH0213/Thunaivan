@@ -1,0 +1,6 @@
+Hello {{ display_name }},
+
+{{ alert_title }}
+{{ alert_details }}
+
+Please visit the THUNAIVAN Safety Centre if you have questions or wish to submit an appeal.

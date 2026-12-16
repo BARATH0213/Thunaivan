@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}THUNAIVAN (துணைவன்) – Small Acts of Help. A World of Difference.{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section py-5 py-lg-6">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="hero-badge mb-3">
+                    <span aria-hidden="true">💛</span>
+                    <span>A community built on kindness, trust, and support.</span>
+                </div>
+                <h1 class="hero-title mb-3">Small Acts of Help. A World of Difference.</h1>
+                <p class="hero-tamil-tagline mb-3" lang="ta">சிறிய உதவிகள், உலகில் பெரிய மாற்றத்தை உருவாக்கும்!</p>
+                <p class="lead opacity-90 mb-4">
+                    Need a helping hand? Have something valuable to share? THUNAIVAN connects people who need help with people who are ready to help, making the world a kinder place, one helping hand at a time.
+                </p>
+                <div class="th-btn-triple hero-cta-group mb-4">
+                    <a href="{% if user.is_authenticated %}{% url 'requests:create' %}{% else %}{% url 'requests:browse' %}{% endif %}" class="btn btn-th-accent btn-lg shadow-sm">
+                        <i class="bi bi-search-heart me-2"></i>Find Help
+                    </a>
+                    <a href="{% url 'requests:offer_help' %}" class="btn btn-light btn-lg fw-semibold text-primary">
+                        <i class="bi bi-hand-thumbs-up me-2"></i>Offer Help
+                    </a>
+                    <a href="{% url 'requests:nearby_hub' %}" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-geo-alt me-1"></i>Nearby Help
+                    </a>
+                </div>
+                <div class="d-flex flex-wrap gap-4 small opacity-90">
+                    <span><i class="bi bi-patch-check-fill text-warning me-1"></i>Email-Verified Members</span>
+                    <span><i class="bi bi-shield-lock-fill text-warning me-1"></i>Built-in Safety Centre</span>
+                    <span><i class="bi bi-award-fill text-warning me-1"></i>Free &amp; Paid Help Recognized Equally</span>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="hero-collage-grid">
+                    <a href="{% url 'requests:browse' %}?category=education" class="hero-collage-card">
+                        <img src="{% static 'images/hero-study.svg' %}" alt="Student receiving learning support">
+                        <span class="badge bg-primary-subtle text-primary mb-1">Learning Support</span>
+                        <div class="fw-bold small">Exam &amp; study guidance</div>
+                        <div class="text-muted" style="font-size:0.78rem;">Students mentoring across borders</div>
+                    </a>
+                    <a href="{% url 'requests:browse' %}?category=programming-and-technology" class="hero-collage-card">
+                        <img src="{% static 'images/hero-tech.svg' %}" alt="Person helping someone with technology">
+                        <span class="badge bg-success-subtle text-success mb-1">Tech &amp; Code</span>
+                        <div class="fw-bold small">Troubleshooting &amp; software</div>
+                        <div class="text-muted" style="font-size:0.78rem;">Clear answers when you feel stuck</div>
+                    </a>
+                    <a href="{% url 'requests:browse' %}?category=career-and-jobs" class="hero-collage-card">
+                        <img src="{% static 'images/hero-career.svg' %}" alt="Professional guiding another person">
+                        <span class="badge bg-warning-subtle text-dark mb-1">Career Mentorship</span>
+                        <div class="fw-bold small">Resumes &amp; mock interviews</div>
+                        <div class="text-muted" style="font-size:0.78rem;">Experienced professionals giving back</div>
+                    </a>
+                    <a href="{% url 'requests:browse' %}?category=daily-life-assistance" class="hero-collage-card">
+                        <img src="{% static 'images/hero-neighbor.svg' %}" alt="Neighbours helping each other">
+                        <span class="badge bg-info-subtle text-dark mb-1">Everyday Support</span>
+                        <div class="fw-bold small">Neighbours helping neighbours</div>
+                        <div class="text-muted" style="font-size:0.78rem;">Consent-first nearby coordination</div>
+                    </a>
+                    <a href="{% url 'requests:live_help' %}" class="hero-collage-card hero-collage-card-wide">
+                        <img src="{% static 'images/hero-live.svg' %}" alt="Live real-time community help">
+                        <div>
+                            <span class="badge bg-danger-subtle text-danger mb-1"><i class="bi bi-broadcast me-1"></i>Live Help</span>
+                            <div class="fw-bold small">Real-time guidance &amp; quick support</div>
+                            <div class="text-muted" style="font-size:0.78rem;">Connect now with online &amp; nearby helpers ready to assist</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Community Statistics (Real Database Data Only) -->
+<section class="py-5 bg-white border-bottom">
+    <div class="container">
+        <div class="row g-3 g-lg-4 text-center">
+            <div class="col-6 col-lg-3">
+                <div class="th-card p-4 h-100">
+                    <div class="text-primary fs-3 mb-1"><i class="bi bi-people-fill"></i></div>
+                    <div class="fs-2 fw-bold">{{ stats.members }}</div>
+                    <div class="text-muted small fw-semibold">People Helping People</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="th-card p-4 h-100">
+                    <div class="text-success fs-3 mb-1"><i class="bi bi-check2-circle"></i></div>
+                    <div class="fs-2 fw-bold">{{ stats.completed_helps }}</div>
+                    <div class="text-muted small fw-semibold">Help Requests Completed</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="th-card p-4 h-100">
+                    <div class="text-warning fs-3 mb-1"><i class="bi bi-stars"></i></div>
+                    <div class="fs-2 fw-bold">{{ stats.skills_shared }}</div>
+                    <div class="text-muted small fw-semibold">Skills Shared</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="th-card p-4 h-100">
+                    <div class="text-info fs-3 mb-1"><i class="bi bi-globe-americas"></i></div>
+                    <div class="fs-2 fw-bold">{{ stats.countries }}</div>
+                    <div class="text-muted small fw-semibold">Countries Connected</div>
+                </div>
+            </div>
+        </div>
+        {% if stats.members <= 1 and stats.open_requests == 0 %}
+        <div class="text-center mt-3">
+            <span class="badge bg-light text-secondary border px-3 py-2">
+                Growing live from real community activity — be among the first members to post or answer a request.
+            </span>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- How THUNAIVAN Works -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge bg-primary-subtle text-primary mb-2">Simple &amp; Human-Centred</span>
+            <h2 class="fw-bold">How THUNAIVAN Works</h2>
+            <p class="text-muted mb-0">Three thoughtful steps from asking for a hand to celebrating mutual kindness.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="th-card th-card-hover p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="category-icon-box"><i class="bi bi-pencil-square"></i></span>
+                        <span class="badge rounded-pill bg-light text-primary border">Step 1</span>
+                    </div>
+                    <h3 class="h5 fw-bold">Ask for Help</h3>
+                    <p class="text-muted mb-0">Describe what you need, choose a category, pick online or nearby help, and indicate whether you are looking for free or paid support.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="th-card th-card-hover p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="category-icon-box" style="background:var(--th-secondary-light);color:var(--th-secondary);"><i class="bi bi-chat-heart"></i></span>
+                        <span class="badge rounded-pill bg-light text-primary border">Step 2</span>
+                    </div>
+                    <h3 class="h5 fw-bold">Connect with People</h3>
+                    <p class="text-muted mb-0">Review offers from helpers, inspect public profiles, select the right match, and coordinate securely inside private messaging.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="th-card th-card-hover p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="category-icon-box" style="background:var(--th-accent-soft);color:var(--th-accent);"><i class="bi bi-award"></i></span>
+                        <span class="badge rounded-pill bg-light text-primary border">Step 3</span>
+                    </div>
+                    <h3 class="h5 fw-bold">Make a Difference</h3>
+                    <p class="text-muted mb-0">Both sides confirm completion, leave genuine feedback, and earn verified THUNAIVAN STAR appreciation certificates.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Explore Help Categories -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Explore Help Categories</h2>
+                <p class="text-muted mb-0">Discover requests across education, technology, career mentorship, language, and daily life.</p>
+            </div>
+            <a href="{% url 'requests:browse' %}" class="btn btn-th-outline">View All Requests <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-3">
+            {% for cat in categories %}
+            <div class="col-md-6 col-lg-4">
+                <a href="{% url 'requests:browse' %}?category={{ cat.slug }}" class="th-card th-card-hover p-4 d-flex align-items-start gap-3 text-decoration-none text-dark h-100">
+                    <span class="category-icon-box flex-shrink-0"><i class="bi {{ cat.icon|default:'bi-grid' }}"></i></span>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <h3 class="h6 fw-bold mb-0">{{ cat.name }}</h3>
+                            <span class="badge bg-light text-dark border">{{ cat.open_count }} open</span>
+                        </div>
+                        <p class="small text-muted mb-0">{{ cat.description|truncatewords:14 }}</p>
+                    </div>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="th-card p-4 text-center text-muted">Categories will appear here once configured by an administrator.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Help Requests -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Featured Help Requests</h2>
+                <p class="text-muted mb-0">Real open requests from registered community members ready for support.</p>
+            </div>
+            <a href="{% url 'requests:offer_help' %}" class="btn btn-th-primary">Offer Help Today</a>
+        </div>
+
+        <div class="row g-4">
+            {% for req in recent_requests %}
+            <div class="col-md-6 col-lg-4">
+                {% include 'partials/request_card.html' with req=req %}
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="th-card p-5 text-center">
+                    <div class="category-icon-box mx-auto mb-3"><i class="bi bi-inbox"></i></div>
+                    <h3 class="h5 fw-bold">No open requests right now</h3>
+                    <p class="text-muted mb-3">Every community starts with a first request or a helping hand ready to support someone nearby or online.</p>
+                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <a href="{% url 'requests:create' %}" class="btn btn-th-primary">Create First Request</a>
+                        <a href="{% url 'accounts:helpers_directory' %}" class="btn btn-th-outline">Browse Helpers</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Community Impact Section -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-warning-subtle text-dark border mb-2"><i class="bi bi-star-fill text-warning me-1"></i>THUNAIVAN STAR Appreciation</span>
+                <h2 class="fw-bold mb-2">Every Helping Hand Matters.</h2>
+                <p class="text-muted mb-4">
+                    Whether someone helps for free out of kindness or delivers an agreed paid service, every verified completion earns equal community recognition, achievement badges, and verifiable certificates.
+                </p>
+                <div class="row g-3">
+                    <div class="col-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="fs-4 fw-bold text-primary">{{ stats.verified_total }}</div>
+                            <div class="small text-muted">Verified Helps</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="fs-4 fw-bold text-success">{{ stats.verified_free }}</div>
+                            <div class="small text-muted">Free Helps</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="fs-4 fw-bold text-warning">{{ stats.verified_paid }}</div>
+                            <div class="small text-muted">Paid Helps</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <a href="{% url 'appreciation:impact_wall' %}" class="btn btn-th-primary">Explore Impact Wall</a>
+                    <a href="{% url 'appreciation:verify_certificate' %}" class="btn btn-th-outline">Verify a Certificate</a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="th-card p-4" style="background:linear-gradient(135deg,#ffffff,#fffbeb);border-color:#fde68a;">
+                    <h3 class="h5 fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i>Recognition Levels</h3>
+                    <div class="d-grid gap-2 small">
+                        <div class="d-flex justify-content-between align-items-center gap-2"><span class="badge-tier badge-tier-beginner badge-tier-fixed">First Helping Hand</span><span class="text-muted fw-semibold">1 help</span></div>
+                        <div class="d-flex justify-content-between align-items-center gap-2"><span class="badge-tier badge-tier-bronze badge-tier-fixed">Community Supporter</span><span class="text-muted fw-semibold">5 helps</span></div>
+                        <div class="d-flex justify-content-between align-items-center gap-2"><span class="badge-tier badge-tier-silver badge-tier-fixed">Community Champion</span><span class="text-muted fw-semibold">15 helps</span></div>
+                        <div class="d-flex justify-content-between align-items-center gap-2"><span class="badge-tier badge-tier-gold badge-tier-fixed">Community Hero</span><span class="text-muted fw-semibold">30 helps</span></div>
+                        <div class="d-flex justify-content-between align-items-center gap-2"><span class="badge-tier badge-tier-platinum badge-tier-fixed">Global Helping Star</span><span class="text-muted fw-semibold">50+ helps</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Safety & Trust Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="th-card p-4 p-lg-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-6">
+                    <span class="badge bg-success-subtle text-success mb-2"><i class="bi bi-shield-check me-1"></i>Trust &amp; Safety</span>
+                    <h2 class="fw-bold mb-2">Your Safety Matters to Us.</h2>
+                    <p class="text-muted mb-3">
+                        THUNAIVAN is designed with layered safeguards so community interactions stay respectful, transparent, and under your control.
+                    </p>
+                    <p class="small text-muted mb-4">
+                        Safety tools support safer interactions and human review—they do not replace personal judgment or local emergency services.
+                    </p>
+                    <a href="{% url 'safety:centre' %}" class="btn btn-th-secondary">Visit Safety Centre <i class="bi bi-arrow-right ms-1"></i></a>
+                </div>
+                <div class="col-lg-6">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded-3 bg-light h-100">
+                                <i class="bi bi-envelope-check-fill text-primary fs-4"></i>
+                                <h3 class="h6 fw-bold mt-2 mb-1">Verified Email Registration</h3>
+                                <p class="small text-muted mb-0">Every member verifies their email via single-use 6-digit OTP.</p>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded-3 bg-light h-100">
+                                <i class="bi bi-flag-fill text-danger fs-4"></i>
+                                <h3 class="h6 fw-bold mt-2 mb-1">Report &amp; Block Controls</h3>
+                                <p class="small text-muted mb-0">Private reporting with fair review and instant user blocking.</p>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded-3 bg-light h-100">
+                                <i class="bi bi-person-hearts text-success fs-4"></i>
+                                <h3 class="h6 fw-bold mt-2 mb-1">Trusted Contacts &amp; Check-in</h3>
+                                <p class="small text-muted mb-0">Voluntary check-ins and quick emergency helpline access.</p>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded-3 bg-light h-100">
+                                <i class="bi bi-geo-alt-fill text-warning fs-4"></i>
+                                <h3 class="h6 fw-bold mt-2 mb-1">Consent-First Location</h3>
+                                <p class="small text-muted mb-0">Exact GPS coordinates stay hidden until a helper is authorized.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Final Call to Action -->
+<section class="py-5">
+    <div class="container">
+        <div class="rounded-4 p-4 p-lg-5 text-white text-center" style="background:linear-gradient(135deg,#1d2c6e,#0d9488);">
+            <h2 class="fw-bold mb-2">Someone Out There Can Help. You Can Help Someone Too.</h2>
+            <p class="opacity-90 mb-4 mx-auto" style="max-width:640px;">
+                Join learners, mentors, neighbours, and professionals around the globe making daily life a little kinder.
+            </p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-light btn-lg fw-semibold text-primary px-4">Open Dashboard</a>
+                {% else %}
+                    <a href="{% url 'accounts:register' %}" class="btn btn-th-accent btn-lg px-4">Join THUNAIVAN</a>
+                {% endif %}
+                <a href="{% url 'requests:browse' %}" class="btn btn-outline-light btn-lg px-4">Explore Community</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

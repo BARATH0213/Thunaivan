@@ -1,0 +1,3 @@
+Welcome to THUNAIVAN (துணைவன்), {{ display_name }}!
+
+Thank you for verifying your email and joining our global helping community. You can now request help, offer help, and connect safely with people around the world.

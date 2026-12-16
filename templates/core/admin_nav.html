@@ -1,0 +1,131 @@
+{% load static %}
+<div class="th-card p-3 p-md-4 mb-4" style="background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-3 mb-3 border-bottom">
+        <div class="d-flex align-items-start gap-2">
+            <button class="btn btn-th-outline btn-sm mt-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebarMenu" aria-controls="adminSidebarMenu" aria-label="Open Admin Portal sidebar">
+                <i class="bi bi-layout-sidebar-inset"></i>
+            </button>
+            <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Logo" class="brand-logo-img mt-1">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="badge bg-primary-subtle text-primary">THUNAIVAN Admin Portal (/admin-portal/)</span>
+                    <span class="badge {% if is_uat_environment %}bg-warning text-dark{% else %}bg-light text-secondary border{% endif %}">
+                        Env: {{ thunaivan_environment|upper }}
+                    </span>
+                </div>
+                <h1 class="h3 fw-bold mb-0">Operations &amp; Governance Workspace</h1>
+                <p class="text-muted small mb-0">User management, requests, offers, Nearby Help, Trust &amp; Safety, appreciation, logs, and settings.</p>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Admin Notification Bell Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-th-outline position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Admin Notifications" aria-label="Admin Notifications">
+                    <i class="bi bi-bell-fill text-primary"></i>
+                    {% if admin_unread_notifications_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ admin_unread_notifications_count }}
+                        </span>
+                    {% endif %}
+                </button>
+                <div class="dropdown-menu dropdown-menu-end shadow border-0 admin-notif-dropdown p-0">
+                    <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                        <span class="fw-bold small">Admin Notifications</span>
+                        {% if admin_unread_notifications_count > 0 %}
+                            <form method="post" action="{% url 'core:admin_notifications_mark_all_read' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+                            </form>
+                        {% endif %}
+                    </div>
+
+                    {% for an in admin_recent_notifications %}
+                        <div class="px-3 py-2 border-bottom admin-notif-item {% if not an.is_read %}unread{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="small">{{ an.title }}</strong>
+                                {% if not an.is_read %}<span class="badge bg-primary">New</span>{% else %}<span class="badge bg-light text-muted border">Read</span>{% endif %}
+                            </div>
+                            <div class="small text-muted mb-1" style="white-space: pre-line;">{{ an.message|truncatechars:140 }}</div>
+                            <div class="d-flex justify-content-between align-items-center small">
+                                <span class="text-muted">{{ an.created_at|date:"M d, H:i" }}</span>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'core:admin_notification_read' an.pk %}" class="text-decoration-none">View</a>
+                                    {% if an.related_user %}
+                                        <a href="{% url 'core:admin_notification_read' an.pk %}?next=profile" class="text-decoration-none">Profile</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="p-3 text-center small text-muted">No admin notifications yet.</div>
+                    {% endfor %}
+
+                    <div class="p-2 text-center bg-light">
+                        <a href="{% url 'core:admin_notifications' %}" class="small fw-semibold text-decoration-none">View All Notifications &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <a href="{% url 'core:admin_settings' %}" class="btn btn-th-outline btn-sm"><i class="bi bi-gear me-1"></i>Settings</a>
+            <a href="/django-admin/" class="btn btn-th-outline btn-sm">Django Admin</a>
+        </div>
+    </div>
+
+    <nav class="nav nav-pills flex-wrap gap-2" aria-label="Admin Portal navigation">
+        <a class="nav-link {% if active_tab == 'overview' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_dashboard' %}"><i class="bi bi-speedometer2 me-1"></i>Overview</a>
+        <a class="nav-link {% if active_tab == 'users' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_users' %}"><i class="bi bi-people me-1"></i>Users</a>
+        <a class="nav-link {% if active_tab == 'requests' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_requests' %}"><i class="bi bi-list-check me-1"></i>Requests</a>
+        <a class="nav-link {% if active_tab == 'offers' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_offers' %}"><i class="bi bi-hand-thumbs-up me-1"></i>Offers</a>
+        <a class="nav-link {% if active_tab == 'nearby' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_nearby_requests' %}"><i class="bi bi-geo-alt me-1"></i>Nearby Help</a>
+        <a class="nav-link {% if active_tab == 'categories' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_categories' %}"><i class="bi bi-tags me-1"></i>Categories</a>
+        {% if can_access_trust_dashboard %}
+            <a class="nav-link {% if active_tab == 'trust' %}active{% else %}bg-light text-danger border{% endif %}" href="{% url 'safety:admin_trust_dashboard' %}"><i class="bi bi-shield-exclamation me-1"></i>Trust &amp; Safety</a>
+        {% endif %}
+        <a class="nav-link {% if active_tab == 'reports' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_reports' %}"><i class="bi bi-flag me-1"></i>Reports</a>
+        <a class="nav-link {% if active_tab == 'contacts' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_contacts' %}"><i class="bi bi-envelope me-1"></i>Support Inbox</a>
+        {% if can_manage_roles %}
+            <a class="nav-link {% if active_tab == 'roles' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'safety:admin_roles' %}"><i class="bi bi-person-badge me-1"></i>Moderators</a>
+        {% endif %}
+        <a class="nav-link {% if active_tab == 'appreciation' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'appreciation:admin_dashboard' %}"><i class="bi bi-award me-1"></i>Impact</a>
+        <a class="nav-link {% if active_tab == 'notifications' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_notifications' %}">
+            <i class="bi bi-bell me-1"></i>Alerts
+            {% if admin_unread_notifications_count > 0 %}<span class="badge bg-danger ms-1">{{ admin_unread_notifications_count }}</span>{% endif %}
+        </a>
+        <a class="nav-link {% if active_tab == 'logs' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_activity_logs' %}"><i class="bi bi-journal-text me-1"></i>Activity Logs</a>
+        <a class="nav-link {% if active_tab == 'settings' %}active{% else %}bg-light text-dark border{% endif %}" href="{% url 'core:admin_settings' %}"><i class="bi bi-sliders me-1"></i>System Settings</a>
+    </nav>
+</div>
+
+<!-- Admin Portal Offcanvas Sidebar Menu -->
+<div class="offcanvas offcanvas-start" tabindex="-1" id="adminSidebarMenu" aria-labelledby="adminSidebarLabel">
+    <div class="offcanvas-header border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Logo" style="height:28px;width:auto;object-fit:contain;">
+            <h5 class="offcanvas-title fw-bold mb-0" id="adminSidebarLabel">THUNAIVAN Admin</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-grid gap-1 align-content-start">
+        <a class="workspace-nav-link {% if active_tab == 'overview' %}active{% endif %}" href="{% url 'core:admin_dashboard' %}"><i class="bi bi-speedometer2"></i>Overview</a>
+        <a class="workspace-nav-link {% if active_tab == 'users' %}active{% endif %}" href="{% url 'core:admin_users' %}"><i class="bi bi-people"></i>1. User Management</a>
+        <a class="workspace-nav-link {% if active_tab == 'requests' %}active{% endif %}" href="{% url 'core:admin_requests' %}"><i class="bi bi-list-check"></i>2. Help Requests</a>
+        <a class="workspace-nav-link {% if active_tab == 'offers' %}active{% endif %}" href="{% url 'core:admin_offers' %}"><i class="bi bi-hand-thumbs-up"></i>3. Help Offers</a>
+        <a class="workspace-nav-link {% if active_tab == 'nearby' %}active{% endif %}" href="{% url 'core:admin_nearby_requests' %}"><i class="bi bi-geo-alt"></i>4. Nearby Help Monitoring</a>
+        <a class="workspace-nav-link {% if active_tab == 'categories' %}active{% endif %}" href="{% url 'core:admin_categories' %}"><i class="bi bi-tags"></i>5. Category Management</a>
+        {% if can_access_trust_dashboard %}
+            <a class="workspace-nav-link {% if active_tab == 'trust' %}active{% endif %}" href="{% url 'safety:admin_trust_dashboard' %}"><i class="bi bi-shield-exclamation"></i>6. Trust &amp; Safety</a>
+        {% endif %}
+        <a class="workspace-nav-link {% if active_tab == 'reports' %}active{% endif %}" href="{% url 'core:admin_reports' %}"><i class="bi bi-flag"></i>7. Reports &amp; Complaints</a>
+        {% if can_manage_roles %}
+            <a class="workspace-nav-link {% if active_tab == 'roles' %}active{% endif %}" href="{% url 'safety:admin_roles' %}"><i class="bi bi-person-badge"></i>8. Moderator Management</a>
+        {% endif %}
+        <a class="workspace-nav-link {% if active_tab == 'appreciation' %}active{% endif %}" href="{% url 'appreciation:admin_dashboard' %}"><i class="bi bi-award"></i>9. Community Impact</a>
+        <a class="workspace-nav-link {% if active_tab == 'notifications' %}active{% endif %}" href="{% url 'core:admin_notifications' %}"><i class="bi bi-bell"></i>10. Notification Management</a>
+        <a class="workspace-nav-link {% if active_tab == 'logs' %}active{% endif %}" href="{% url 'core:admin_activity_logs' %}"><i class="bi bi-journal-text"></i>11. Admin Activity Logs</a>
+        <a class="workspace-nav-link {% if active_tab == 'settings' %}active{% endif %}" href="{% url 'core:admin_settings' %}"><i class="bi bi-sliders"></i>12. System Settings</a>
+        <hr class="my-2">
+        <a class="workspace-nav-link" href="{% url 'core:home' %}"><i class="bi bi-house"></i>Return to User Portal</a>
+    </div>
+</div>

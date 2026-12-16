@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Help Request{% else %}Request Help{% endif %} – THUNAIVAN{% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="th-card p-4 p-md-5">
+                <span class="badge bg-primary-subtle text-primary mb-2">{% if is_edit %}Update Request{% else %}Ask the Community{% endif %}</span>
+                <h1 class="h2 fw-bold mb-1">{% if is_edit %}Edit Your Help Request{% else %}Request Help from THUNAIVAN{% endif %}</h1>
+                <p class="text-muted small mb-4">Share clear details about what you need so the right helper can step forward.</p>
+
+                <div class="alert safety-banner small mb-4">
+                    <i class="bi bi-shield-check me-1"></i>
+                    <strong>Safety Reminder:</strong> THUNAIVAN is not an emergency-response service. Never post passwords, financial credentials, private addresses, or harmful requests. Need in-person local assistance with GPS consent? Use <a href="{% url 'requests:request_nearby' %}" class="fw-semibold">Request Nearby Help</a>.
+                </div>
+
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+                            {{ form.title }}
+                            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="{{ form.help_mode.id_for_label }}">{{ form.help_mode.label }}</label>
+                            {{ form.help_mode }}
+                            {% if form.help_mode.errors %}<div class="text-danger small mt-1">{{ form.help_mode.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.service_type.id_for_label }}">{{ form.service_type.label }}</label>
+                            {{ form.service_type }}
+                            {% if form.service_type.errors %}<div class="text-danger small mt-1">{{ form.service_type.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.urgency_level.id_for_label }}">{{ form.urgency_level.label }}</label>
+                            {{ form.urgency_level }}
+                            {% if form.urgency_level.errors %}<div class="text-danger small mt-1">{{ form.urgency_level.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.preferred_language.id_for_label }}">{{ form.preferred_language.label }}</label>
+                            {{ form.preferred_language }}
+                            {% if form.preferred_language.errors %}<div class="text-danger small mt-1">{{ form.preferred_language.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">{{ form.country.label }}</label>
+                            {{ form.country }}
+                            {% if form.country.errors %}<div class="text-danger small mt-1">{{ form.country.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+                            {{ form.location }}
+                            {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="{{ form.attachment.id_for_label }}">{{ form.attachment.label }}</label>
+                            {{ form.attachment }}
+                            <div class="form-text small">Optional PDF, image, or document up to 5 MB. Avoid uploading sensitive personal documents.</div>
+                            {% if form.attachment.errors %}<div class="text-danger small mt-1">{{ form.attachment.errors|striptags }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="btn btn-th-primary px-4 py-2">
+                            <i class="bi bi-check2-circle me-1"></i>{% if is_edit %}Save Changes{% else %}Publish Help Request{% endif %}
+                        </button>
+                        {% if is_edit %}
+                            <a href="{% url 'requests:detail' help_request.pk %}" class="btn btn-th-outline px-4 py-2">Cancel</a>
+                        {% else %}
+                            <a href="{% url 'core:dashboard' %}" class="btn btn-th-outline px-4 py-2">Cancel</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

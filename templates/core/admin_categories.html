@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Categories – Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='categories' %}
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="th-card p-4">
+                <h5 class="fw-bold mb-3">{% if edit_category %}Edit Category{% else %}Add New Category{% endif %}</h5>
+                <form method="post">
+                    {% csrf_token %}
+                    {% if edit_category %}
+                        <input type="hidden" name="category_id" value="{{ edit_category.pk }}">
+                    {% endif %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-th-primary">{% if edit_category %}Save Changes{% else %}Add Category{% endif %}</button>
+                        {% if edit_category %}<a href="{% url 'core:admin_categories' %}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="th-card p-4">
+                <h5 class="fw-bold mb-3">Existing Categories</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Category</th><th>Requests</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in categories %}
+                                <tr>
+                                    <td>
+                                        <i class="bi {{ cat.icon }} text-primary me-2"></i>
+                                        <strong>{{ cat.name }}</strong>
+                                        <div class="small text-muted">{{ cat.description }}</div>
+                                    </td>
+                                    <td>{{ cat.request_count }}</td>
+                                    <td class="text-nowrap">
+                                        <a href="?edit={{ cat.pk }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                        <form method="post" action="{% url 'core:admin_delete_category' cat.pk %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Delete category '{{ cat.name }}'?">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

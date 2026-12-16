@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Moderator Roles – Super Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='trust' %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Moderator Roles &amp; Permissions</h3>
+        <a href="{% url 'safety:admin_trust_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Reports</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="th-card p-4">
+                <h5 class="fw-bold mb-3">Assign Role</h5>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">User</label>
+                        <select name="user_id" class="form-select">
+                            {% for u in users %}
+                                <option value="{{ u.pk }}">@{{ u.username }} ({{ u.profile.display_name }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Role</label>
+                        <select name="role" class="form-select">
+                            {% for val, label in role_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="can_view_confidential_evidence" id="id_ev_perm" class="form-check-input">
+                        <label class="form-check-label small" for="id_ev_perm">Allow Support Admin to view confidential evidence</label>
+                    </div>
+                    <button type="submit" class="btn btn-th-primary w-100">Save Role</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="th-card p-4">
+                <h5 class="fw-bold mb-3">Assigned Roles</h5>
+                {% for r in roles %}
+                    <div class="border-bottom py-2 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>@{{ r.user.username }}</strong>
+                            <span class="badge bg-primary ms-2">{{ r.get_role_display }}</span>
+                        </div>
+                        <small class="text-muted">Assigned {{ r.created_at|date:"M d, Y" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">No explicit moderator roles assigned yet (superusers have Super Admin access).</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

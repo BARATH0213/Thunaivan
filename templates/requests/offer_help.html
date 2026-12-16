@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Offer Help – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="th-card p-4 p-lg-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#f0fdfa);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-success-subtle text-success mb-2">Every Help Matters Equally</span>
+                <h1 class="h2 fw-bold mb-1">Offer Your Help to Someone Today</h1>
+                <p class="text-muted mb-0">
+                    Browse open requests below, read what someone needs, and submit an offer explaining how you can support them. Both free and paid help count equally toward THUNAIVAN STAR recognition.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+                <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-outline"><i class="bi bi-geo-alt me-1"></i>Nearby Requests</a>
+                <a href="{% url 'accounts:helpers_directory' %}" class="btn btn-th-primary">Helpers Directory</a>
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="th-card p-3 mb-4">
+        <div class="row g-2">
+            <div class="col-md-5">
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search skills or topics (e.g., Python, Resume, Tamil)...">
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="country" value="{{ country }}" list="offerCountryList" class="form-control" placeholder="Country">
+                <datalist id="offerCountryList">
+                    {% for c in countries %}<option value="{{ c }}">{% endfor %}
+                </datalist>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-th-primary w-100">Find</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-4">
+        {% for req in page_obj %}
+            <div class="col-md-6 col-lg-4">
+                {% include 'partials/request_card.html' with req=req %}
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="th-card p-5 text-center">
+                    <div class="category-icon-box mx-auto mb-3"><i class="bi bi-heart"></i></div>
+                    <h2 class="h5 fw-bold">No open requests match your filters</h2>
+                    <p class="text-muted mb-3">Check back soon or clear filters to view all open requests across THUNAIVAN.</p>
+                    <a href="{% url 'requests:offer_help' %}" class="btn btn-th-outline btn-sm">Show All Open Requests</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% include 'partials/pagination.html' %}
+</div>
+{% endblock %}

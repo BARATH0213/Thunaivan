@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Appreciation Management – Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='appreciation' %}
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-2">
+            <div class="th-card p-3">
+                <div class="small text-muted">Verified Helps</div>
+                <div class="fs-4 fw-bold text-primary">{{ stats.total_contributions }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="th-card p-3">
+                <div class="small text-muted">Free Help</div>
+                <div class="fs-4 fw-bold text-success">{{ stats.free_contributions }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="th-card p-3">
+                <div class="small text-muted">Paid Help</div>
+                <div class="fs-4 fw-bold text-warning">{{ stats.paid_contributions }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="th-card p-3">
+                <div class="small text-muted">Achievements</div>
+                <div class="fs-4 fw-bold text-dark">{{ stats.total_achievements }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="th-card p-3">
+                <div class="small text-muted">Certificates</div>
+                <div class="fs-4 fw-bold text-info">{{ stats.total_certificates }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="th-card p-3">
+                <div class="small text-muted">Pending Stories</div>
+                <div class="fs-4 fw-bold text-danger">{{ stats.pending_stories }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Achievement Levels Config -->
+    <div class="th-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Configurable Achievement Thresholds</h5>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Level</th><th>Title</th><th>Min Contributions</th><th>Badge</th><th>Active</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for lvl in levels %}
+                        <tr>
+                            <td>Level {{ lvl.level_number }}</td>
+                            <td class="fw-semibold">{{ lvl.title }}</td>
+                            <td>{{ lvl.min_contributions }}</td>
+                            <td><span class="badge-tier badge-tier-{{ lvl.badge_style }}">{{ lvl.get_badge_style_display }}</span></td>
+                            <td>{% if lvl.is_active %}Yes{% else %}No{% endif %}</td>
+                            <td><a href="{% url 'appreciation:admin_edit_level' lvl.pk %}" class="btn btn-sm btn-outline-primary">Configure</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Contributions Moderation -->
+    <div class="th-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">User Contributions</h5>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Helper</th><th>Seeker</th><th>Request</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for c in contributions %}
+                        <tr>
+                            <td>@{{ c.helper.username }}</td>
+                            <td>@{{ c.seeker.username }}</td>
+                            <td>{{ c.help_request.title|truncatechars:35 }}</td>
+                            <td>{{ c.get_service_type_display }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ c.get_status_display }}</span></td>
+                            <td class="text-nowrap">
+                                <form method="post" action="{% url 'appreciation:admin_moderate_contribution' c.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" name="action" value="verify" class="btn btn-sm btn-outline-success">Verify</button>
+                                    <button type="submit" name="action" value="dispute" class="btn btn-sm btn-outline-warning">Dispute</button>
+                                    <button type="submit" name="action" value="revoke" class="btn btn-sm btn-outline-danger" data-confirm="Revoke this contribution?">Revoke</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-muted">No contributions recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Awarded Achievements & Revocation -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Awarded Achievements</h5>
+                {% for ua in achievements %}
+                    <div class="border-bottom py-2 d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong>@{{ ua.user.username }}</strong> – {{ ua.level.title }}
+                            {% if ua.is_revoked %}<span class="badge bg-danger ms-1">Revoked</span>{% endif %}
+                            <div class="small text-muted">{{ ua.awarded_at|date:"M d, Y" }}</div>
+                        </div>
+                        {% if not ua.is_revoked %}
+                            <form method="post" action="{% url 'appreciation:admin_revoke_achievement' ua.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="reason" value="Revoked via Admin Dashboard">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Revoke this achievement and deactivate its certificate?">Revoke</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No achievements awarded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Certificates -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Certificates</h5>
+                {% for cert in certificates %}
+                    <div class="border-bottom py-2 d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <code>{{ cert.certificate_id }}</code> – {{ cert.recipient_name }} ({{ cert.level.title }})
+                            {% if not cert.is_active %}<span class="badge bg-secondary ms-1">Inactive</span>{% endif %}
+                        </div>
+                        {% if cert.is_active %}
+                            <form method="post" action="{% url 'appreciation:admin_replace_certificate' cert.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Issue Replacement</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No certificates issued yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Impact Stories Moderation -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Impact Wall Stories</h5>
+                {% for s in stories %}
+                    <div class="border rounded-3 p-3 mb-2">
+                        <div class="small text-muted mb-1">
+                            Helper: @{{ s.helper.username }} | Seeker: @{{ s.seeker.username }} |
+                            Consents: Seeker({{ s.seeker_permission_granted|yesno:"Yes,No" }}), Helper({{ s.helper_permission_granted|yesno:"Yes,No" }})
+                        </div>
+                        <p class="small mb-2">{{ s.thank_you_message }}</p>
+                        <form method="post" action="{% url 'appreciation:admin_moderate_story' s.pk %}" class="d-flex gap-2">
+                            {% csrf_token %}
+                            <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+                            <button type="submit" name="action" value="feature" class="btn btn-sm btn-warning">{% if s.is_featured %}Unfeature{% else %}Feature{% endif %}</button>
+                            <button type="submit" name="action" value="unapprove" class="btn btn-sm btn-outline-secondary">Hide</button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No impact stories submitted yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Monthly Recognition -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Monthly Recognition Manager</h5>
+                <form method="post" action="{% url 'appreciation:admin_add_monthly' %}" class="mb-3">
+                    {% csrf_token %}
+                    {% for field in monthly_form %}
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-th-primary btn-sm mt-2">Publish Recognition</button>
+                </form>
+                <hr>
+                {% for rec in recognitions %}
+                    <div class="small border-bottom py-1">
+                        <strong>{{ rec.month|date:"M Y" }}</strong> – {{ rec.get_recognition_type_display }}: @{{ rec.user.username }} ({{ rec.title }})
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit Log -->
+    <div class="th-card p-4 mt-4">
+        <h5 class="fw-bold mb-3">Appreciation Audit Trail</h5>
+        {% for log in audit_logs %}
+            <div class="small border-bottom py-2">
+                <strong>{{ log.action }}</strong>
+                {% if log.target_user %} (User: @{{ log.target_user.username }}){% endif %}
+                – {{ log.reason }}
+                <span class="text-muted">by @{{ log.admin_user.username|default:'system' }} on {{ log.created_at|date:"M d, Y H:i" }}</span>
+            </div>
+        {% empty %}
+            <p class="text-muted small mb-0">No audit records yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

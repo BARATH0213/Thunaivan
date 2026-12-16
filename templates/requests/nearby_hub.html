@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Nearby Help &amp; GPS – THUNAIVAN (துணைவன்){% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% if user.is_authenticated %}<div class="workspace-shell">{% include 'partials/user_workspace_nav.html' %}<div>{% endif %}
+
+    <div class="th-card p-4 p-md-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#fff7ed);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <span class="badge bg-warning-subtle text-dark border mb-2"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Nearby Help (5 KM &rarr; 7 KM &rarr; 10 KM Maximum)</span>
+                <h1 class="h2 fw-bold mb-1">Get or Offer Nearby Help</h1>
+                <p class="text-muted mb-0">
+                    Connect with registered helpers step by step: <strong>5 KM &rarr; 7 KM &rarr; 10 KM (Maximum)</strong>. Exact GPS coordinates stay private and are unlocked <strong>only</strong> for your selected helper.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="th-btn-pair">
+                    <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent">
+                        <i class="bi bi-geo-alt me-1"></i>Request Nearby Help
+                    </a>
+                    <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-th-outline">
+                        <i class="bi bi-sliders me-1"></i>Helper Availability
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Helper Availability Banner -->
+    <div class="th-card p-3 px-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+        <div class="small">
+            <strong>Your Helper Status:</strong>
+            {% if profile.is_available_for_nearby_help %}
+                <span class="badge bg-success ms-1">Available ({{ profile.get_nearby_status_display }})</span>
+                <span class="text-muted ms-2">
+                    Max Radius: {{ profile.service_radius_km }} KM
+                    {% if profile.preferred_service_area %} &middot; Area: {{ profile.preferred_service_area }}{% endif %}
+                    &middot; Alerts: {% if profile.nearby_notifications_enabled %}On{% else %}Paused{% endif %}
+                </span>
+            {% else %}
+                <span class="badge bg-secondary ms-1">Not Receiving Nearby Alerts</span>
+                <span class="text-muted ms-2">Enable "Available for Nearby Help" to assist people near you.</span>
+            {% endif %}
+        </div>
+        <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-sm btn-th-outline">Manage Nearby Settings</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Incoming Helper Alerts -->
+        <div class="col-lg-6">
+            <div class="th-card p-4 h-100">
+                <h2 class="h4 fw-bold mb-3"><i class="bi bi-bell-fill text-warning me-2"></i>Nearby Help Alerts for You</h2>
+                {% for alert in incoming_alerts %}
+                    <div class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-light text-dark border me-1">{{ alert.help_request.category.name }}</span>
+                                <span class="badge bg-info-subtle text-dark border">~{{ alert.distance_km }} KM away</span>
+                            </div>
+                            <small class="text-muted">{{ alert.help_request.created_at|timesince }} ago</small>
+                        </div>
+                        <h3 class="h6 fw-bold mb-1">{{ alert.help_request.title }}</h3>
+                        <p class="small text-muted mb-2">{{ alert.help_request.description|truncatewords:25 }}</p>
+                        <div class="small text-muted mb-3">
+                            Area: <strong>{{ alert.help_request.location|default:alert.help_request.country|default:'Nearby' }}</strong> &middot;
+                            Urgency: <strong>{{ alert.help_request.get_urgency_level_display }}</strong>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'requests:detail' alert.help_request.pk %}" class="btn btn-sm btn-th-outline">View Request</a>
+                            {% if alert.status == 'notified' %}
+                                <form method="post" action="{% url 'requests:nearby_respond' alert.help_request.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-th-primary">Offer Help</button>
+                                </form>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success border align-self-center">Offer Sent</span>
+                            {% endif %}
+                            <form method="post" action="{% url 'requests:nearby_accept' alert.help_request.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success" data-confirm="Accept this nearby help request directly?">Accept</button>
+                            </form>
+                            <form method="post" action="{% url 'requests:nearby_decline' alert.help_request.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Decline</button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No active nearby help alerts right now. Ensure your Helper Availability and Nearby Notifications are enabled.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Accepted Active Helps & My Nearby Requests Dashboard -->
+        <div class="col-lg-6 d-flex flex-column gap-4">
+            <div class="th-card p-4">
+                <h2 class="h4 fw-bold mb-3"><i class="bi bi-compass text-primary me-2"></i>Nearby Requests You Accepted</h2>
+                {% for req in accepted_nearby_requests %}
+                    <div class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold">{{ req.title }}</span>
+                            <span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
+                        </div>
+                        <p class="small text-muted mb-2">Seeker: {{ req.seeker.profile.display_name }} &middot; {{ req.category.name }}</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'requests:detail' req.pk %}" class="btn btn-sm btn-th-outline">Open Details</a>
+                            {% if req.location_sharing_active and req.latitude and req.longitude and req.status not in 'completed,cancelled,expired' %}
+                                <a href="{{ req.google_maps_navigation_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">
+                                    <i class="bi bi-map me-1"></i>Navigate to Help Location
+                                </a>
+                            {% endif %}
+                            {% if req.has_connection %}
+                                <a href="{% url 'messaging:conversation' req.connection.pk %}" class="btn btn-sm btn-th-primary">Message</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">You haven't accepted any nearby requests yet.</p>
+                {% endfor %}
+            </div>
+
+            <div class="th-card p-4">
+                <h2 class="h4 fw-bold mb-3"><i class="bi bi-pin-map text-danger me-2"></i>Your Nearby Help Searches</h2>
+                {% for req in my_nearby_requests %}
+                    <div class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <a href="{% url 'requests:detail' req.pk %}" class="fw-bold text-decoration-none text-dark">{{ req.title }}</a>
+                            <span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
+                        </div>
+                        <div class="row g-2 small mb-2">
+                            <div class="col-4">
+                                <span class="text-muted d-block">Current Radius</span>
+                                <strong>{{ req.search_radius_km }} KM</strong>
+                            </div>
+                            <div class="col-4">
+                                <span class="text-muted d-block">Helpers Notified</span>
+                                <strong>{{ req.helpers_notified_count }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <span class="text-muted d-block">Responses</span>
+                                <strong>{{ req.responses_count }}</strong>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                            <a href="{% url 'requests:detail' req.pk %}" class="btn btn-sm btn-th-outline">Manage Search</a>
+                            {% if req.can_expand_radius %}
+                                <form method="post" action="{% url 'requests:nearby_expand' req.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-th-accent" data-confirm="Expand Nearby Help search radius from {{ req.search_radius_km }} KM to {{ req.next_expansion_radius }} KM?">
+                                        Expand Search to {{ req.next_expansion_radius }} KM
+                                    </button>
+                                </form>
+                            {% elif req.max_radius_reached and req.responses_count == 0 and req.is_accepting_nearby_helper %}
+                                <span class="badge bg-warning-subtle text-dark border">Maximum Radius Reached (10 KM)</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">You haven't posted any nearby requests yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if user.is_authenticated %}</div></div>{% endif %}
+</div>
+{% endblock %}

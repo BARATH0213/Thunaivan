@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Write Appreciation Story – THUNAIVAN{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="th-card p-4 p-md-5">
+                <h2 class="fw-bold mb-1">Share Your Appreciation</h2>
+                <p class="text-muted small mb-4">
+                    Thank <strong>{{ contribution.helper.profile.display_name }}</strong> for helping with
+                    <em>“{{ contribution.help_request.title }}”</em> ({{ contribution.get_service_type_display }}).
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        {% if field.name == 'seeker_permission_granted' %}
+                            <div class="form-check mt-3">
+                                {{ field }}
+                                <label class="form-check-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+                            </div>
+                        {% else %}
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-th-primary px-4">Submit Appreciation Story</button>
+                        <a href="{% url 'appreciation:my_impact' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

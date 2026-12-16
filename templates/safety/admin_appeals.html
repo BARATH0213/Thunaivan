@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Appeals Management – Trust &amp; Safety{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include 'core/admin_nav.html' with active_tab='trust' %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Account Restriction &amp; Ban Appeals</h3>
+        <a href="{% url 'safety:admin_trust_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Reports</a>
+    </div>
+
+    <div class="th-card p-4">
+        {% for ap in appeals %}
+            <div class="border rounded-3 p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <div>
+                        <strong>@{{ ap.appellant.username }}</strong> – {{ ap.appeal_reason }}
+                        <span class="badge bg-primary ms-2">{{ ap.get_status_display }}</span>
+                    </div>
+                    <small class="text-muted">{{ ap.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <p class="small mb-2">{{ ap.additional_explanation }}</p>
+                <div class="small text-muted mb-3">
+                    Incident: {{ ap.report.incident_id|default:ap.incident_id_input|default:'N/A' }} &middot;
+                    Assigned Reviewer: @{{ ap.assigned_moderator.username|default:'Senior Moderator' }}
+                </div>
+                <form method="post" action="{% url 'safety:admin_decide_appeal' ap.pk %}" class="row g-2 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-md-3">
+                        <select name="status" class="form-select form-select-sm">
+                            {% for val, label in status_choices %}
+                                <option value="{{ val }}" {% if ap.status == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" name="decision_notes" value="{{ ap.decision_notes }}" class="form-control form-control-sm" placeholder="Decision notes...">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-th-primary btn-sm w-100">Save Decision</button>
+                    </div>
+                </form>
+            </div>
+        {% empty %}
+            <p class="text-muted text-center py-4 mb-0">No appeals submitted.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

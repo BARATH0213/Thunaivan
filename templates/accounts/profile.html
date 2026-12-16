@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ profile.display_name }} – THUNAIVAN Profile{% endblock %}
+{% block body_class %}{% if user.is_authenticated %}has-mobile-dock{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="th-card p-4 text-center">
+                {% include 'partials/avatar.html' with profile=profile size='lg' %}
+                <h1 class="h3 fw-bold mt-3 mb-1">{{ profile.display_name }}</h1>
+                <p class="text-muted small mb-2">
+                    <i class="bi bi-geo-alt me-1"></i>{{ profile.short_location }}
+                </p>
+
+                {% if profile.average_rating %}
+                    <div class="mb-3">
+                        <span class="badge bg-warning-subtle text-dark border px-3 py-2">
+                            <i class="bi bi-star-fill text-warning me-1"></i>
+                            <strong>{{ profile.average_rating }}</strong> / 5 ({{ profile.reviews_count }} review{{ profile.reviews_count|pluralize }})
+                        </span>
+                    </div>
+                {% endif %}
+
+                <div class="row g-2 text-center my-3 py-3 border-top border-bottom">
+                    <div class="col-4">
+                        <div class="fs-5 fw-bold text-primary">{{ helps_given }}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Help Given</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-5 fw-bold text-success">{{ helps_received }}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Help Received</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-5 fw-bold text-info">{{ completed_helps }}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Completed</div>
+                    </div>
+                </div>
+
+                {% if is_own_profile %}
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-th-primary btn-sm">
+                            <i class="bi bi-pencil me-1"></i>Edit Profile
+                        </a>
+                        <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-th-outline btn-sm">
+                            <i class="bi bi-geo-alt me-1"></i>Nearby Helper Settings
+                        </a>
+                        <a href="{% url 'safety:centre' %}" class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-shield-check me-1"></i>Safety Centre
+                        </a>
+                    </div>
+                {% elif user.is_authenticated %}
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'safety:report_user' %}?user_id={{ profile_user.pk }}" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-flag me-1"></i>Report User
+                        </a>
+                        {% if is_blocked_by_viewer %}
+                            <form method="post" action="{% url 'safety:unblock_user' profile_user.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Unblock User</button>
+                            </form>
+                        {% else %}
+                            <form method="post" action="{% url 'safety:block_user' profile_user.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                                    <i class="bi bi-slash-circle me-1"></i>Block User
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="th-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">About Me</h2>
+                <p class="mb-4">{% if profile.bio %}{{ profile.bio }}{% else %}<span class="text-muted">No biography added yet.</span>{% endif %}</p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h3 class="h6 fw-bold text-muted mb-2">Skills</h3>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for skill in profile.skills_list %}
+                                <span class="skill-pill">{{ skill }}</span>
+                            {% empty %}
+                                <span class="text-muted small">No skills listed yet.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h3 class="h6 fw-bold text-muted mb-2">Interests</h3>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for item in profile.interests_list %}
+                                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">{{ item }}</span>
+                            {% empty %}
+                                <span class="text-muted small">No interests listed yet.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Community Impact & Appreciation Summary (respects public/private privacy) -->
+            <div class="th-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Community Impact &amp; Appreciation</h2>
+                    {% if is_own_profile %}
+                        <a href="{% url 'appreciation:my_impact' %}" class="btn btn-sm btn-th-outline">Manage Impact</a>
+                    {% endif %}
+                </div>
+
+                {% if impact_summary %}
+                    <div class="row g-3 text-center mb-3">
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="fs-5 fw-bold text-primary">{{ impact_summary.total_contributions }}</div>
+                                <div class="small text-muted">Total Helps</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="fs-5 fw-bold text-success">{{ impact_summary.free_contributions }}</div>
+                                <div class="small text-muted">Free Help</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="fs-5 fw-bold text-warning">{{ impact_summary.paid_contributions }}</div>
+                                <div class="small text-muted">Paid Help</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="fs-5 fw-bold text-info">
+                                    {% if impact_summary.average_rating %}{{ impact_summary.average_rating }}/5{% else %}—{% endif %}
+                                </div>
+                                <div class="small text-muted">Avg Rating</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if impact_summary.current_achievement %}
+                        <p class="small mb-2">
+                            <strong>Achievement Level:</strong>
+                            Level {{ impact_summary.current_achievement.level.level_number }} – {{ impact_summary.current_achievement.level.title }}
+                        </p>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for ua in impact_summary.earned_achievements %}
+                            <span class="badge-tier badge-tier-{{ ua.level.badge_style }}">
+                                <i class="bi bi-star-fill"></i> {{ ua.level.title }}
+                            </span>
+                        {% empty %}
+                            <span class="small text-muted">No achievement badges earned yet.</span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-eye-slash me-1"></i>This member keeps their Community Impact details private.
+                    </p>
+                {% endif %}
+            </div>
+
+            <div class="th-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">Recent Help Requests</h2>
+                {% if open_requests %}
+                    <div class="list-group list-group-flush">
+                        {% for req in open_requests %}
+                            <a href="{% url 'requests:detail' req.pk %}" class="list-group-item list-group-item-action px-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold">{{ req.title }}</span>
+                                    <span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
+                                </div>
+                                <small class="text-muted">{{ req.category.name }} &middot; {{ req.created_at|timesince }} ago</small>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">No active help requests shown.</p>
+                {% endif %}
+            </div>
+
+            <div class="th-card p-4">
+                <h2 class="h5 fw-bold mb-3">Reviews &amp; Ratings ({{ reviews_received.count }})</h2>
+                {% for rev in reviews_received %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>{{ rev.reviewer.profile.display_name }}</strong>
+                            <span class="text-warning small">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= rev.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                        <p class="small mb-1">{{ rev.comment }}</p>
+                        <small class="text-muted">For: {{ rev.connection.help_request.title }} &middot; {{ rev.created_at|date:"M d, Y" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No reviews received yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

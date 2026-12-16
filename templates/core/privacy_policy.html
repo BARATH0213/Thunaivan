@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy Policy – THUNAIVAN (துணைவன்){% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="th-card p-4 p-lg-5">
+                <span class="badge bg-primary-subtle text-primary mb-2">Privacy &amp; Data Protection</span>
+                <h1 class="fw-bold mb-2">THUNAIVAN Privacy Policy</h1>
+                <p class="text-muted mb-4">How we collect, protect, and limit visibility of your information across THUNAIVAN.</p>
+
+                <h2 class="h5 fw-bold mt-4">1. Account &amp; Profile Privacy</h2>
+                <p class="text-muted">Your email address, private messages, moderation reports, and account security logs are never exposed on public profiles. Public profiles show only your chosen display name, city/country, biography, skills, public impact summary (if enabled), and approved reviews.</p>
+
+                <h2 class="h5 fw-bold mt-4">2. Nearby Help &amp; Location Consent</h2>
+                <p class="text-muted">Browser location is never collected automatically without consent. Exact GPS coordinates are never published publicly and are shared only with an authorized helper assigned to your active request. Location access is revoked when the request is completed, cancelled, or expired.</p>
+
+                <h2 class="h5 fw-bold mt-4">3. Trust &amp; Safety Confidentiality</h2>
+                <p class="text-muted">Incident reports and uploaded evidence are accessible only to authorized Trust &amp; Safety moderators for documented investigation. Reporter identities and internal review notes are kept private.</p>
+
+                <div class="alert safety-banner mt-4 mb-0 small">
+                    <strong>Questions?</strong> Reach our team via <a href="{% url 'core:contact' %}">Contact Us</a> or review your privacy options in the <a href="{% url 'safety:centre' %}">Safety Centre</a>.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Join THUNAIVAN – Email Verification{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="th-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex align-items-center gap-2 mb-2">
+                        <img src="{% static 'images/thunaivan-logo.png' %}" alt="THUNAIVAN Logo" class="brand-logo-img">
+                        <span class="brand-title fs-4">THUNAIVAN <span class="text-warning fw-semibold">துணைவன்</span></span>
+                    </div>
+                    <p class="small text-muted mb-0">“உலகம் முழுவதும் ஒருவருக்கொருவர் துணை”</p>
+                </div>
+
+                <div class="otp-steps-bar" aria-label="Registration steps">
+                    <span class="otp-step-pill active">1. Email</span>
+                    <span class="otp-step-pill">2. Verify OTP</span>
+                    <span class="otp-step-pill">3. Details</span>
+                </div>
+
+                <h1 class="h3 fw-bold mb-1">Join THUNAIVAN</h1>
+                <p class="text-muted small mb-4">
+                    Verify your email address first so our community stays authentic and accountable. We will send a 6-digit single-use verification code valid for 5 minutes.
+                </p>
+
+                <form id="send-otp-form" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                        {{ form.email }}
+                        <div class="form-text small">Your email address is private and never shown publicly on profiles or requests.</div>
+                        {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <button type="submit" id="btn-send-otp" class="btn btn-th-primary w-100 py-2">
+                        <i class="bi bi-envelope-check me-2"></i>Send OTP
+                    </button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Already a member? <a href="{% url 'accounts:login' %}" class="fw-semibold text-decoration-none">Login here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/otp_registration.js' %}"></script>
+{% endblock %}

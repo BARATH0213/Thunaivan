@@ -1,0 +1,64 @@
+services:
+  # 1. Production Deployment: User Portal (/) + Admin Portal (/admin-portal/)
+  - type: web
+    name: thunaivan-production
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn thunaivan.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: ENVIRONMENT
+        value: "production"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: "console"
+      - key: DEFAULT_FROM_EMAIL
+        value: "THUNAIVAN <noreply@thunaivan.org>"
+      - key: BREVO_SMTP_HOST
+        value: "smtp-relay.brevo.com"
+      - key: BREVO_SMTP_PORT
+        value: "587"
+      - key: BREVO_SMTP_LOGIN
+        sync: false
+      - key: BREVO_SMTP_KEY
+        sync: false
+      - key: UAT_ACCESS_GATE_ENABLED
+        value: "False"
+
+  # 2. UAT Staging Deployment: Isolated UAT Portal & Database
+  - type: web
+    name: thunaivan-uat
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn thunaivan.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: ENVIRONMENT
+        value: "uat"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        sync: false
+      - key: UAT_ACCESS_GATE_ENABLED
+        value: "True"
+      - key: UAT_ACCESS_CODE
+        generateValue: true
+      - key: EMAIL_PROVIDER
+        value: "console"
+      - key: DEFAULT_FROM_EMAIL
+        value: "THUNAIVAN UAT <uat-noreply@thunaivan.org>"

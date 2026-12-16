@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="THUNAIVAN Infinity Support Around the Globe">
+  <defs>
+    <linearGradient id="thPurple" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4C32A8"/>
+      <stop offset="100%" stop-color="#271B66"/>
+    </linearGradient>
+    <linearGradient id="thGold" x1="18" y1="40" x2="110" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Central Globe -->
+  <circle cx="64" cy="64" r="30" fill="url(#thPurple)" fill-opacity="0.12" stroke="url(#thPurple)" stroke-width="4.5"/>
+  <ellipse cx="64" cy="64" rx="15" ry="30" stroke="url(#thPurple)" stroke-width="3.2"/>
+  <path d="M35 54h58M35 74h58" stroke="url(#thPurple)" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Left Infinity Hand Arm (Deep Purple) -->
+  <path d="M59 58 C44 37, 13 39, 13 64 C13 89, 44 90, 61 68"
+        stroke="url(#thPurple)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Right Infinity Hand Arm (Golden Yellow) -->
+  <path d="M69 70 C84 91, 115 89, 115 64 C115 39, 84 38, 67 60"
+        stroke="url(#thGold)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M69 70 C84 91, 115 89, 115 64 C115 39, 84 38, 67 60"
+        stroke="#FFFBEB" stroke-opacity="0.4" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Interlocked Joined Hands Unity Heart/Clasp -->
+  <path d="M55 64c3-5 8-5 11 0" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M73 64c-3 5-8 5-11 0" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M55 64c3-5 8-5 11 0" stroke="url(#thPurple)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M73 64c-3 5-8 5-11 0" stroke="url(#thGold)" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

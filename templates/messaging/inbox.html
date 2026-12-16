@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Messages – THUNAIVAN{% endblock %}
+{% block body_class %}has-mobile-dock{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="workspace-shell">
+        {% include 'partials/user_workspace_nav.html' %}
+
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="h3 fw-bold mb-0">Private Messages</h1>
+                    <p class="small text-muted mb-0">Secure conversations unlocked exclusively between connected seekers and helpers.</p>
+                </div>
+            </div>
+
+            <div class="chat-split-shell">
+                <div class="chat-thread-sidebar">
+                    <form method="get" class="p-3 border-bottom bg-white">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                            <input type="search" name="q" value="{{ q|default:'' }}" class="form-control border-start-0" placeholder="Search conversations...">
+                        </div>
+                    </form>
+                    {% for item in conversations %}
+                        <a href="{% url 'messaging:conversation' item.connection.pk %}" class="chat-thread-item">
+                            <div class="d-flex align-items-center gap-2">
+                                {% include 'partials/avatar.html' with profile=item.other_user.profile size='sm' %}
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center gap-1">
+                                        <span class="fw-bold small text-truncate">{{ item.other_user.profile.display_name }}</span>
+                                        {% if item.unread_count > 0 %}
+                                            <span class="badge rounded-pill bg-danger">{{ item.unread_count }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="small text-primary text-truncate">{{ item.connection.help_request.title }}</div>
+                                    <div class="text-muted text-truncate" style="font-size:0.76rem;">
+                                        {% if item.last_message %}
+                                            {{ item.last_message.sender.profile.display_name }}: {{ item.last_message.content|truncatechars:45 }}
+                                        {% else %}
+                                            Connection active — say hello
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    {% empty %}
+                        <div class="p-4 text-center text-muted small">No matching conversations.</div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex flex-column align-items-center justify-content-center p-5 text-center bg-white" style="min-height:420px;">
+                    <div class="category-icon-box mb-3"><i class="bi bi-chat-dots"></i></div>
+                    <h2 class="h5 fw-bold">Select a Conversation</h2>
+                    <p class="text-muted small mb-3" style="max-width:360px;">
+                        Choose a thread from the left to view messages, coordinate support, confirm completion, or manage safety controls.
+                    </p>
+                    <a href="{% url 'requests:browse' %}" class="btn btn-th-primary btn-sm">Explore Help Requests</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

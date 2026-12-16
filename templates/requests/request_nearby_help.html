@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Request Nearby Help – THUNAIVAN{% endblock %}
+{% block body_class %}has-mobile-dock{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+    #nearby-request-map {
+        height: 360px;
+        border-radius: 0.75rem;
+        border: 1px solid #cbd5e1;
+        z-index: 1;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="th-card p-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <span class="badge bg-warning-subtle text-dark border mb-1">Controlled Radius Nearby Support (5 KM &rarr; 7 KM &rarr; 10 KM)</span>
+                        <h1 class="h2 fw-bold mb-0">Request Nearby Help</h1>
+                    </div>
+                    <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-outline btn-sm">Back to Nearby Hub</a>
+                </div>
+
+                <!-- 3-Stage Controlled Search Progression -->
+                <div class="p-3 rounded-3 bg-light border mb-4">
+                    <div class="small fw-bold text-primary mb-2"><i class="bi bi-bullseye me-1"></i>How Radius Search Works</div>
+                    <div class="otp-steps-bar mb-2">
+                        <span class="otp-step-pill active">Stage 1: 5 KM Initial</span>
+                        <span class="otp-step-pill">Stage 2: Expand to 7 KM</span>
+                        <span class="otp-step-pill">Stage 3: 10 KM (Maximum)</span>
+                    </div>
+                    <div class="small text-muted">
+                        Every request starts within <strong>5 KM</strong>. If no helper responds after {{ nearby_config.expansion_wait_minutes|default:5 }} minute(s), you can confirm expanding to <strong>7 KM</strong>, and finally up to <strong>10 KM (Maximum)</strong> without sending duplicate notifications.
+                    </div>
+                </div>
+
+                <!-- Privacy & Permission Explanation -->
+                <div class="alert alert-info small mb-4">
+                    <h2 class="h6 fw-bold mb-1"><i class="bi bi-shield-lock me-1"></i>How Your Location Is Protected</h2>
+                    <ul class="mb-0 ps-3">
+                        <li>We never collect your location automatically—browser GPS runs only when you click <strong>Allow Location &amp; Detect GPS</strong>.</li>
+                        <li>Notified nearby helpers only see your <strong>approximate distance and general area</strong>, never your exact GPS coordinates.</li>
+                        <li>Only the <strong>selected helper</strong> can view your confirmed coordinates for Google Maps navigation.</li>
+                        <li>You can stop sharing location anytime, and expired/completed coordinates are automatically cleared.</li>
+                    </ul>
+                </div>
+
+                <div class="alert safety-banner small mb-4">
+                    <strong>Not an Emergency Service:</strong> Do not use THUNAIVAN for urgent medical, crime, or life-safety emergencies.
+                </div>
+
+                <form id="nearby-request-form" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+                    {% endif %}
+
+                    {{ form.latitude }}
+                    {{ form.longitude }}
+
+                    <!-- Step 1: Interactive Location Picker -->
+                    <div class="border rounded-3 p-3 p-md-4 mb-4 bg-light">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h2 class="h5 fw-bold mb-1">1. Detect &amp; Confirm Your Location</h2>
+                                <p class="small text-muted mb-0">Click the button below to detect GPS, or click/drag the pin on the map to adjust manually.</p>
+                            </div>
+                            <button type="button" id="btn-detect-gps" class="btn btn-th-primary">
+                                <i class="bi bi-crosshair me-1"></i>Allow Location &amp; Detect GPS
+                            </button>
+                        </div>
+
+                        <div id="gps-status-msg" class="alert alert-info py-2 px-3 small mb-3 d-none"></div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-6">
+                                <div class="small fw-semibold text-secondary mb-1"><i class="bi bi-geo-alt-fill text-primary me-1"></i>Interactive Pin &amp; 5 KM Radius</div>
+                                <div id="nearby-request-map"></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-semibold text-secondary"><i class="bi bi-map-fill text-success me-1"></i>Google Maps View</span>
+                                    <a id="nearby-google-open-link" href="#" target="_blank" rel="noopener noreferrer" class="small text-decoration-none disabled">Open in Google Maps <i class="bi bi-box-arrow-up-right"></i></a>
+                                </div>
+                                <div id="nearby-google-placeholder" class="th-gmaps-placeholder th-gmaps-placeholder-lg">
+                                    <i class="bi bi-geo-alt fs-2 text-muted mb-2"></i>
+                                    <span class="small text-muted">Detect GPS or click on the interactive map to view your exact location on Google Maps.</span>
+                                </div>
+                                <iframe id="nearby-google-map-frame"
+                                        class="th-gmaps-frame th-gmaps-frame-lg d-none"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer-when-downgrade"
+                                        title="Help Request Location on Google Maps"></iframe>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <div id="coords-display" class="small text-muted">No location selected yet.</div>
+                                <div id="nearby-helper-count" class="small fw-semibold text-primary">Confirm your spot to preview eligible online helpers within 5 KM.</div>
+                            </div>
+                            <button type="button" id="btn-confirm-location" class="btn btn-success">
+                                <i class="bi bi-check2-circle me-1"></i>Confirm Location
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Request Details -->
+                    <h2 class="h5 fw-bold mb-3">2. Describe What You Need Help With</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}<div class="text-danger small">{{ form.category.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold" for="{{ form.service_type.id_for_label }}">Service Type</label>
+                            {{ form.service_type }}
+                            {% if form.service_type.errors %}<div class="text-danger small">{{ form.service_type.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold">Initial Radius</label>
+                            <input type="text" class="form-control bg-light fw-semibold" value="5 KM" readonly aria-label="Initial search radius locked at 5 KM">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold" for="{{ form.urgency_level.id_for_label }}">Urgency</label>
+                            {{ form.urgency_level }}
+                            {% if form.urgency_level.errors %}<div class="text-danger small">{{ form.urgency_level.errors|striptags }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}<div class="text-danger small">{{ form.description.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-check mt-4">
+                        {{ form.location_consent_given }}
+                        <label class="form-check-label small" for="{{ form.location_consent_given.id_for_label }}">{{ form.location_consent_given.label }}</label>
+                        {% if form.location_consent_given.errors %}<div class="text-danger small">{{ form.location_consent_given.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="mt-4 d-flex flex-wrap gap-2">
+                        <button type="submit" id="btn-submit-nearby" class="btn btn-th-accent btn-lg px-4">
+                            <i class="bi bi-broadcast me-1"></i>Start 5 KM Search &amp; Notify Helpers
+                        </button>
+                        <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-outline btn-lg">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'js/nearby.js' %}?v=20261216c"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    window.ThunaivanNearby.initPickerMap({
+        mapId: 'nearby-request-map',
+        latInputId: 'id_latitude',
+        lngInputId: 'id_longitude',
+        initialRadiusKm: 5,
+        categorySelectId: 'id_category',
+        detectBtnId: 'btn-detect-gps',
+        confirmBtnId: 'btn-confirm-location',
+        statusElId: 'gps-status-msg',
+        coordsDisplayId: 'coords-display',
+        submitBtnId: 'btn-submit-nearby',
+        helperCountId: 'nearby-helper-count',
+        discoverUrl: '{% url "requests:nearby_discover" %}',
+        googleFrameId: 'nearby-google-map-frame',
+        googlePlaceholderId: 'nearby-google-placeholder',
+        googleOpenLinkId: 'nearby-google-open-link',
+        showRadiusCircle: true,
+        requireConfirm: true
+    });
+
+    const form = document.getElementById('nearby-request-form');
+    const submitBtn = document.getElementById('btn-submit-nearby');
+    if (form && submitBtn) {
+        form.addEventListener('submit', function () {
+            if (!submitBtn.disabled) {
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Searching within 5 KM...';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
