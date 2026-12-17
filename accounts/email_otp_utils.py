@@ -63,7 +63,7 @@ def send_email_otp(email, otp_code):
     try:
         send_otp_verification_email(email, otp_code)
     except EmailDeliveryException as exc:
-        raise EmailDeliveryError('Could not deliver verification email.') from exc
+        raise EmailDeliveryError(str(exc) or 'Could not deliver verification email.') from exc
 
 
 def issue_email_otp(email):

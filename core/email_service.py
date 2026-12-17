@@ -29,18 +29,29 @@ def _format_subject(subject):
     return subject
 
 
+def _clean_from_email(raw_from):
+    """Parse DEFAULT_FROM_EMAIL safely even if wrapped in accidental quotes."""
+    cleaned = (raw_from or '').strip().strip('"').strip("'")
+    sender_name, sender_email = parseaddr(cleaned)
+    if not sender_email or '@' not in sender_email:
+        sender_email = 'noreply@thunaivan.org'
+    return (sender_name or 'THUNAIVAN').strip(), sender_email.strip()
+
+
 def _send_via_brevo_https_api(subject, recipients, text_body, html_body=None):
     """Send transactional email via Brevo HTTPS v3 API (port 443, works on Render Free tier)."""
-    api_key = getattr(settings, 'BREVO_API_KEY', '')
+    api_key = (getattr(settings, 'BREVO_API_KEY', '') or '').strip().strip('"').strip("'")
     if not api_key:
         raise EmailDeliveryException('BREVO_API_KEY is not configured.')
+    if api_key.startswith('xsmtpsib-'):
+        raise EmailDeliveryException(
+            'BREVO_API_KEY is an SMTP key (xsmtpsib-...). Please use a Brevo v3 REST API key (xkeysib-...) from Brevo -> SMTP & API -> API Keys.'
+        )
 
-    sender_name, sender_email = parseaddr(settings.DEFAULT_FROM_EMAIL)
-    if not sender_email:
-        sender_email = 'noreply@thunaivan.org'
+    sender_name, sender_email = _clean_from_email(settings.DEFAULT_FROM_EMAIL)
     payload = {
         'sender': {
-            'name': sender_name or 'THUNAIVAN',
+            'name': sender_name,
             'email': sender_email,
         },
         'to': [{'email': addr} for addr in recipients],
@@ -76,15 +87,20 @@ def _send_via_brevo_https_api(subject, recipients, text_body, html_body=None):
                 raise EmailDeliveryException(f'Brevo API returned HTTP {resp.status}.')
     except urllib.error.HTTPError as exc:
         err_body = ''
+        brevo_msg = ''
         try:
-            err_body = exc.read().decode('utf-8', errors='ignore')[:300]
+            err_body = exc.read().decode('utf-8', errors='ignore')[:400]
+            brevo_msg = (json.loads(err_body).get('message') or '').strip()
         except Exception:
             pass
-        logger.warning('Brevo HTTPS API HTTP %s for "%s": %s', exc.code, subject, err_body)
-        raise EmailDeliveryException('Could not deliver email via Brevo API.') from exc
+        detail = brevo_msg or err_body or f'HTTP {exc.code}'
+        logger.warning('Brevo HTTPS API HTTP %s for "%s" (sender=%s): %s', exc.code, subject, sender_email, detail)
+        raise EmailDeliveryException(
+            f'Brevo HTTP {exc.code} (sender {sender_email}): {detail}'
+        ) from exc
     except Exception as exc:
         logger.warning('Brevo HTTPS API error (%s) for "%s".', type(exc).__name__, subject)
-        raise EmailDeliveryException('Could not deliver email via Brevo API.') from exc
+        raise EmailDeliveryException(f'Brevo connection error ({type(exc).__name__}).') from exc
 
 
 def send_thunaivan_email(
@@ -152,9 +168,14 @@ def send_thunaivan_email(
         msg.send(fail_silently=fail_silently)
         return True
     except Exception as exc:
-        logger.warning('THUNAIVAN email delivery failed (%s) for subject "%s".', type(exc).__name__, subject)
+        err_name = type(exc).__name__
+        logger.warning('THUNAIVAN email delivery failed (%s) for subject "%s".', err_name, subject)
         if not fail_silently:
-            raise EmailDeliveryException('Could not deliver email.') from exc
+            if 'timeout' in err_name.lower() or 'oserror' in err_name.lower():
+                raise EmailDeliveryException(
+                    f'SMTP connection failed ({err_name}). Render Free tier blocks outbound port 587; use EMAIL_PROVIDER=brevo_api and BREVO_API_KEY (xkeysib-...).'
+                ) from exc
+            raise EmailDeliveryException(f'Email delivery failed ({err_name}).') from exc
         return False
 
 

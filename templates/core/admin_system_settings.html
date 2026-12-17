@@ -25,7 +25,15 @@
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
                         <span class="text-muted">Email Delivery Mode</span>
-                        <strong>{{ env_info.email_mode }}</strong>
+                        <strong>{{ env_info.email_mode }} ({{ env_info.email_provider }})</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Sender (`DEFAULT_FROM_EMAIL`)</span>
+                        <strong class="text-end">{{ env_info.default_from_email }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Brevo API Key Status</span>
+                        <strong class="text-end">{{ env_info.brevo_key_status }}</strong>
                     </li>
                     <li class="list-group-item d-flex justify-content-between px-0">
                         <span class="text-muted">Debug Mode</span>
@@ -36,6 +44,15 @@
                         <strong>{{ env_info.uat_gate_enabled|yesno:"Enabled,Disabled" }}</strong>
                     </li>
                 </ul>
+                <form method="post" class="mt-3 pt-3 border-top">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="test_email">
+                    <label for="test_email_to" class="form-label small fw-semibold">Send Live Diagnostic Test Email</label>
+                    <div class="input-group input-group-sm">
+                        <input type="email" id="test_email_to" name="test_email_to" class="form-control" value="{{ user.email }}" placeholder="recipient@example.com" required>
+                        <button type="submit" class="btn btn-th-primary">Send Test Email</button>
+                    </div>
+                </form>
                 <div class="alert alert-light border small mt-3 mb-0">
                     Credentials, secret keys, and SMTP passwords are read strictly from environment variables and never stored in code or displayed here.
                 </div>

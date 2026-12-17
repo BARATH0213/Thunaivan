@@ -45,10 +45,11 @@ def register_phone_view(request):
                 issue_email_otp(email)
             except EmailOTPRateLimitError as exc:
                 messages.warning(request, str(exc))
-            except EmailDeliveryError:
+            except EmailDeliveryError as exc:
+                reason = str(exc)
                 messages.error(
                     request,
-                    'We could not send the verification email right now. Please try again shortly.',
+                    f'We could not send the verification email right now. Reason: {reason}',
                 )
             else:
                 request.session['pending_otp_email'] = email
@@ -116,10 +117,10 @@ def register_resend_otp_view(request):
         issue_email_otp(email)
     except EmailOTPRateLimitError as exc:
         messages.warning(request, str(exc))
-    except EmailDeliveryError:
+    except EmailDeliveryError as exc:
         messages.error(
             request,
-            'Failed to resend verification email. Please try again later.',
+            f'Failed to resend verification email. Reason: {exc}',
         )
     else:
         messages.success(

@@ -910,10 +910,26 @@ def admin_activity_logs_view(request):
 
 @staff_required
 def admin_system_settings_view(request):
+    from core.email_service import EmailDeliveryException, send_otp_verification_email
     from requests.forms import NearbyHelpConfigForm
     from requests.models import NearbyHelpConfig
 
     config = NearbyHelpConfig.get_config()
+    if request.method == 'POST' and request.POST.get('action') == 'test_email':
+        target_email = (request.POST.get('test_email_to') or request.user.email or '').strip()
+        if not target_email:
+            messages.error(request, 'Please enter a valid recipient email address for the test.')
+        else:
+            try:
+                send_otp_verification_email(target_email, '123456')
+                messages.success(
+                    request,
+                    f'Test verification email succeeded via mode "{getattr(settings, "EMAIL_ACTIVE_MODE", "console")}" to {target_email}.',
+                )
+            except EmailDeliveryException as exc:
+                messages.error(request, f'Test email failed: {exc}')
+        return redirect('core:admin_settings')
+
     if request.method == 'POST':
         form = NearbyHelpConfigForm(request.POST, instance=config)
         if form.is_valid():
@@ -940,6 +956,16 @@ def admin_system_settings_view(request):
     else:
         db_location = db_name or 'Configured'
 
+    brevo_api_key = (getattr(settings, 'BREVO_API_KEY', '') or '').strip().strip('"').strip("'")
+    if not brevo_api_key:
+        brevo_key_status = 'Not set'
+    elif brevo_api_key.startswith('xsmtpsib-'):
+        brevo_key_status = 'Wrong key type (xsmtpsib- SMTP key; needs xkeysib- API key)'
+    elif brevo_api_key.startswith('xkeysib-'):
+        brevo_key_status = 'Configured (xkeysib-... REST API key)'
+    else:
+        brevo_key_status = 'Configured (custom prefix)'
+
     return render(
         request,
         'core/admin_system_settings.html',
@@ -953,6 +979,8 @@ def admin_system_settings_view(request):
                 'db_location': db_location,
                 'email_mode': getattr(settings, 'EMAIL_ACTIVE_MODE', 'console'),
                 'email_provider': getattr(settings, 'EMAIL_PROVIDER', 'console'),
+                'default_from_email': getattr(settings, 'DEFAULT_FROM_EMAIL', ''),
+                'brevo_key_status': brevo_key_status,
                 'uat_gate_enabled': getattr(settings, 'UAT_ACCESS_GATE_ENABLED', False),
                 'production_domain': getattr(settings, 'PRODUCTION_DOMAIN', ''),
                 'uat_domain': getattr(settings, 'UAT_DOMAIN', ''),
