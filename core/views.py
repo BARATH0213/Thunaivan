@@ -268,6 +268,40 @@ def dashboard_view(request):
     summary['completed_interactions'] = completed_connections.count()
     summary['appreciation_points'] = impact_summary['total_contributions']
 
+    from requests.models import NearbyHelperAlert
+
+    active_live_requests = list(
+        HelpRequest.objects.filter(
+            seeker=request.user,
+            is_nearby_request=True,
+            is_active=True,
+            status__in=[
+                HelpRequest.STATUS_OPEN,
+                HelpRequest.STATUS_HELPERS_NOTIFIED,
+                HelpRequest.STATUS_HELPER_ACCEPTED,
+                HelpRequest.STATUS_IN_PROGRESS,
+            ],
+        )
+        .select_related('category', 'accepted_helper', 'accepted_helper__profile')
+        .order_by('-created_at')[:3]
+    )
+    active_live_tasks = list(
+        HelpRequest.objects.filter(
+            accepted_helper=request.user,
+            is_nearby_request=True,
+            is_active=True,
+            status__in=[HelpRequest.STATUS_HELPER_ACCEPTED, HelpRequest.STATUS_IN_PROGRESS],
+        )
+        .select_related('category', 'seeker', 'seeker__profile')
+        .order_by('-updated_at')[:3]
+    )
+    incoming_live_alerts_count = NearbyHelperAlert.objects.filter(
+        helper=request.user,
+        status__in=[NearbyHelperAlert.STATUS_NOTIFIED, NearbyHelperAlert.STATUS_RESPONDED],
+        help_request__is_active=True,
+        help_request__status__in=[HelpRequest.STATUS_OPEN, HelpRequest.STATUS_HELPERS_NOTIFIED],
+    ).count()
+
     return render(
         request,
         'core/dashboard.html',
@@ -281,6 +315,9 @@ def dashboard_view(request):
             'summary': summary,
             'impact_summary': impact_summary,
             'pending_celebration': pending_celebration,
+            'active_live_requests': active_live_requests,
+            'active_live_tasks': active_live_tasks,
+            'incoming_live_alerts_count': incoming_live_alerts_count,
         },
     )
 

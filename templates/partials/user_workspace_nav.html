@@ -5,8 +5,8 @@
     <a href="{% url 'requests:browse' %}" class="{% if request.resolver_match.url_name == 'browse' %}active{% endif %}">
         <i class="bi bi-compass fs-5"></i><span>Explore</span>
     </a>
-    <a href="{% url 'requests:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">
-        <i class="bi bi-plus-circle-fill fs-5 text-primary"></i><span>Request</span>
+    <a href="{% url 'requests:live_help' %}" class="{% if request.resolver_match.url_name == 'live_help' %}active{% endif %}">
+        <i class="bi bi-broadcast fs-5 text-danger"></i><span>Live Help</span>
     </a>
     <a href="{% url 'messaging:inbox' %}" class="{% if request.resolver_match.namespace == 'messaging' %}active{% endif %}">
         <i class="bi bi-chat-dots fs-5"></i><span>Chat</span>

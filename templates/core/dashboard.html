@@ -11,29 +11,89 @@
         {% include 'partials/user_workspace_nav.html' %}
 
         <div>
-            <!-- Welcome Banner + Quick Search + CTAs -->
+            <!-- Welcome Banner + Live-Help First CTAs -->
             <div class="th-card p-4 mb-4" style="background:linear-gradient(135deg,#ffffff 0%,#eef2ff 100%);">
                 <div class="row align-items-center g-3">
                     <div class="col-xl-5">
-                        <span class="badge bg-primary-subtle text-primary mb-2">Personal Community Workspace</span>
+                        <span class="badge bg-danger-subtle text-danger border mb-2"><i class="bi bi-broadcast me-1"></i>Live Help Priority Workspace</span>
                         <h1 class="h3 fw-bold mb-1">{{ greeting }}, {{ user.profile.display_name }}!</h1>
-                        <p class="text-muted mb-0">Ready to make someone's day better?</p>
+                        <p class="text-muted mb-0">Start a real-time Live Help request or assist someone nearby with live arrival tracking.</p>
                     </div>
                     <div class="col-xl-7">
                         <div class="th-btn-triple">
-                            <a href="{% url 'requests:create' %}" class="btn btn-th-accent"><i class="bi bi-plus-circle me-1"></i>Request Help</a>
-                            <a href="{% url 'requests:offer_help' %}" class="btn btn-th-primary"><i class="bi bi-heart me-1"></i>Offer Help</a>
-                            <a href="{% url 'requests:request_nearby' %}" class="btn btn-warning text-dark fw-semibold"><i class="bi bi-geo-alt-fill me-1"></i>Nearby Help</a>
+                            <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent"><i class="bi bi-broadcast me-1"></i>Request Live Help</a>
+                            <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-primary"><i class="bi bi-geo-alt-fill me-1"></i>Live Help Hub{% if incoming_live_alerts_count %} ({{ incoming_live_alerts_count }}){% endif %}</a>
+                            <a href="{% url 'requests:create' %}" class="btn btn-th-outline"><i class="bi bi-plus-circle me-1"></i>Other Help</a>
                         </div>
                     </div>
                 </div>
                 <form method="get" action="{% url 'requests:browse' %}" class="mt-3 pt-3 border-top">
                     <div class="input-group">
                         <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                        <input type="search" name="q" class="form-control border-start-0" placeholder="Search open help requests by keyword, skill, or topic...">
+                        <input type="search" name="q" class="form-control border-start-0" placeholder="Search standard or community help requests by keyword, skill, or topic...">
                         <button class="btn btn-th-outline px-4" type="submit">Explore</button>
                     </div>
                 </form>
+            </div>
+
+            <!-- Live Help Priority Strip -->
+            <div class="th-card p-4 mb-4 th-live-priority-banner">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="th-live-pulse-dot" aria-hidden="true"></span>
+                            <h2 class="h5 fw-bold mb-0">Live Help &amp; Real-Time Arrival Tracking</h2>
+                        </div>
+                        <p class="small text-muted mb-0">
+                            {% if active_live_requests or active_live_tasks %}
+                                You have active live coordination right now—open your live tracker to view approaching helpers or share arrival updates.
+                            {% else %}
+                                Need immediate in-person help? Start a 5 KM &rarr; 7 KM &rarr; 10 KM search or turn on your live helper availability.
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'requests:live_help' %}" class="btn btn-sm btn-th-primary"><i class="bi bi-broadcast me-1"></i>Open Live Help</a>
+                        <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-sm btn-th-outline"><i class="bi bi-toggle-on me-1"></i>My Live Status</a>
+                    </div>
+                </div>
+
+                {% if active_live_requests or active_live_tasks %}
+                <div class="row g-3 mt-2 pt-3 border-top">
+                    {% for lr in active_live_requests %}
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 bg-white d-flex justify-content-between align-items-center gap-2">
+                            <div class="min-w-0">
+                                <span class="badge {{ lr.status_badge_class }} mb-1">{{ lr.get_status_display }}</span>
+                                <div class="fw-bold small text-truncate">{{ lr.title }}</div>
+                                <div class="small text-muted">
+                                    {% if lr.accepted_helper %}
+                                        Helper: {{ lr.accepted_helper.profile.display_name }} &bull; {{ lr.get_arrival_stage_display }}
+                                    {% else %}
+                                        Radius: {{ lr.search_radius_km }} KM &bull; {{ lr.helpers_notified_count }} notified
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <a href="{% url 'requests:detail' lr.pk %}" class="btn btn-sm btn-th-accent flex-shrink-0">
+                                {% if lr.accepted_helper %}Track Live &rarr;{% else %}View &rarr;{% endif %}
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% for lt in active_live_tasks %}
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 bg-white d-flex justify-content-between align-items-center gap-2">
+                            <div class="min-w-0">
+                                <span class="badge bg-success-subtle text-success border mb-1">Helping Live &bull; {{ lt.get_arrival_stage_display }}</span>
+                                <div class="fw-bold small text-truncate">{{ lt.title }}</div>
+                                <div class="small text-muted">Seeker: {{ lt.seeker.profile.display_name }}</div>
+                            </div>
+                            <a href="{% url 'requests:detail' lt.pk %}" class="btn btn-sm btn-success flex-shrink-0">Navigate &amp; Share &rarr;</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
 
             <!-- Real Database Statistics -->

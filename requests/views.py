@@ -76,8 +76,9 @@ def _filter_requests(request, queryset):
 
 
 def live_help_view(request):
-    """Focused Live Help hub for real-time nearby coordination and active online helpers."""
+    """Primary Live Help hub for real-time nearby coordination, helper status, and live arrival tracking."""
     from accounts.models import Profile
+    from .models import NearbyHelperAlert
 
     expire_stale_nearby_requests()
     live_online_count = Profile.objects.filter(
@@ -85,7 +86,7 @@ def live_help_view(request):
         is_available_for_nearby_help=True,
         nearby_status=Profile.NEARBY_STATUS_ONLINE,
     ).count()
-    active_nearby_count = HelpRequest.objects.filter(
+    active_nearby_qs = HelpRequest.objects.filter(
         is_active=True,
         is_nearby_request=True,
         status__in=[
@@ -94,13 +95,48 @@ def live_help_view(request):
             HelpRequest.STATUS_HELPER_ACCEPTED,
             HelpRequest.STATUS_IN_PROGRESS,
         ],
+    )
+    active_nearby_count = active_nearby_qs.count()
+    in_transit_count = active_nearby_qs.filter(
+        accepted_helper__isnull=False,
+        status__in=[HelpRequest.STATUS_HELPER_ACCEPTED, HelpRequest.STATUS_IN_PROGRESS],
     ).count()
+
+    my_live_requests = []
+    my_live_tasks = []
+    my_pending_alerts = []
+    if request.user.is_authenticated:
+        my_live_requests = list(
+            active_nearby_qs.filter(seeker=request.user)
+            .select_related('category', 'accepted_helper', 'accepted_helper__profile')
+            .order_by('-created_at')[:5]
+        )
+        my_live_tasks = list(
+            active_nearby_qs.filter(accepted_helper=request.user)
+            .select_related('category', 'seeker', 'seeker__profile')
+            .order_by('-updated_at')[:5]
+        )
+        my_pending_alerts = list(
+            NearbyHelperAlert.objects.filter(
+                helper=request.user,
+                status__in=[NearbyHelperAlert.STATUS_NOTIFIED, NearbyHelperAlert.STATUS_RESPONDED],
+                help_request__is_active=True,
+                help_request__status__in=[HelpRequest.STATUS_OPEN, HelpRequest.STATUS_HELPERS_NOTIFIED],
+            )
+            .select_related('help_request', 'help_request__category')
+            .order_by('-created_at')[:5]
+        )
+
     return render(
         request,
         'requests/live_help.html',
         {
             'live_online_count': live_online_count,
             'active_nearby_count': active_nearby_count,
+            'in_transit_count': in_transit_count,
+            'my_live_requests': my_live_requests,
+            'my_live_tasks': my_live_tasks,
+            'my_pending_alerts': my_pending_alerts,
         },
     )
 

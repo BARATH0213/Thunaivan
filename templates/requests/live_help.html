@@ -3,55 +3,136 @@
 {% block title %}Live Help – THUNAIVAN (துணைவன்){% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="th-card p-4 p-lg-5 mb-4" style="background:linear-gradient(135deg,#ffffff,#fff7ed);">
-        <div class="row align-items-center g-3">
+<div class="container py-4 py-lg-5">
+    <div class="th-card p-4 p-lg-5 mb-4 border-warning border-opacity-50" style="background:linear-gradient(135deg,#ffffff 0%,#fff7ed 55%,#eef2ff 100%);">
+        <div class="row align-items-center g-4">
             <div class="col-lg-7">
-                <span class="badge bg-danger-subtle text-danger border mb-2"><i class="bi bi-broadcast me-1"></i>Live &amp; Real-Time Community Support</span>
-                <h1 class="h2 fw-bold mb-1">THUNAIVAN Live Help</h1>
-                <p class="text-muted mb-0">
-                    Connect quickly with active helpers online or start a consent-based Nearby Help search (5 KM &rarr; 7 KM &rarr; 10 KM maximum).
+                <span class="badge bg-danger text-white mb-2"><i class="bi bi-broadcast me-1"></i>Core Priority &bull; Real-Time Live Help</span>
+                <h1 class="h2 fw-bold mb-2">THUNAIVAN Live Help Center</h1>
+                <p class="text-muted mb-3">
+                    Get rapid in-person support from nearby helpers within <strong>5 KM &rarr; 7 KM &rarr; 10 KM</strong>, accept incoming alerts, and track your helper's live arrival on the map.
                 </p>
+                <div class="d-flex flex-wrap gap-3 small">
+                    <span class="badge bg-success-subtle text-success border px-3 py-2">
+                        <i class="bi bi-person-check-fill me-1"></i>{{ live_online_count }} Helper{{ live_online_count|pluralize }} Live Now
+                    </span>
+                    <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+                        <i class="bi bi-broadcast me-1"></i>{{ active_nearby_count }} Active Live Search{{ active_nearby_count|pluralize:"es" }}
+                    </span>
+                    <span class="badge bg-warning-subtle text-dark border px-3 py-2">
+                        <i class="bi bi-geo-alt-fill me-1"></i>{{ in_transit_count }} Helper{{ in_transit_count|pluralize }} En Route
+                    </span>
+                </div>
             </div>
             <div class="col-lg-5">
-                <div class="th-btn-pair">
-                    <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent"><i class="bi bi-geo-alt-fill me-1"></i>Nearby Live Search</a>
-                    <a href="{% url 'requests:create' %}" class="btn btn-th-primary"><i class="bi bi-plus-circle me-1"></i>Request Help</a>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent btn-lg"><i class="bi bi-broadcast me-2"></i>Start Live Help Request (5 KM)</a>
+                    <div class="th-btn-pair">
+                        <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-primary"><i class="bi bi-bell-fill me-1"></i>Live Alerts Hub</a>
+                        <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-th-outline"><i class="bi bi-toggle-on me-1"></i>Go Live as Helper</a>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
+    {% if user.is_authenticated and my_live_requests or user.is_authenticated and my_live_tasks or user.is_authenticated and my_pending_alerts %}
+    <div class="th-card p-4 mb-4 th-live-priority-banner">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="th-live-pulse-dot" aria-hidden="true"></span>
+            <h2 class="h5 fw-bold mb-0">Your Active Live Help Activity</h2>
+        </div>
+
+        <div class="row g-3">
+            {% for req in my_live_requests %}
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 bg-white h-100 d-flex justify-content-between align-items-center gap-3">
+                    <div class="min-w-0">
+                        <span class="badge {{ req.status_badge_class }} mb-1">My Live Request &bull; {{ req.get_status_display }}</span>
+                        <div class="fw-bold text-truncate">{{ req.title }}</div>
+                        <div class="small text-muted">
+                            {% if req.accepted_helper %}
+                                Helper: {{ req.accepted_helper.profile.display_name }} &bull; {{ req.get_arrival_stage_display }}
+                            {% else %}
+                                Searching {{ req.search_radius_km }} KM &bull; {{ req.helpers_notified_count }} notified
+                            {% endif %}
+                        </div>
+                    </div>
+                    <a href="{% url 'requests:detail' req.pk %}" class="btn btn-sm btn-th-accent flex-shrink-0">
+                        {% if req.accepted_helper %}Track Arrival &rarr;{% else %}Open &rarr;{% endif %}
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for task in my_live_tasks %}
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 bg-white h-100 d-flex justify-content-between align-items-center gap-3">
+                    <div class="min-w-0">
+                        <span class="badge bg-success-subtle text-success border mb-1">Helping Now &bull; {{ task.get_arrival_stage_display }}</span>
+                        <div class="fw-bold text-truncate">{{ task.title }}</div>
+                        <div class="small text-muted">Seeker: {{ task.seeker.profile.display_name }}</div>
+                    </div>
+                    <a href="{% url 'requests:detail' task.pk %}" class="btn btn-sm btn-success flex-shrink-0">Share Live &amp; Navigate &rarr;</a>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for alert in my_pending_alerts %}
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 bg-white h-100 d-flex justify-content-between align-items-center gap-3">
+                    <div class="min-w-0">
+                        <span class="badge bg-warning-subtle text-dark border mb-1">Nearby Alert &bull; ~{{ alert.distance_km }} KM</span>
+                        <div class="fw-bold text-truncate">{{ alert.help_request.title }}</div>
+                        <div class="small text-muted">{{ alert.help_request.category.name }}</div>
+                    </div>
+                    <a href="{% url 'requests:detail' alert.help_request.pk %}" class="btn btn-sm btn-th-primary flex-shrink-0">Respond / Accept &rarr;</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <div class="row g-4 mb-4">
         <div class="col-md-4">
             <div class="th-card p-4 h-100">
-                <span class="badge bg-warning-subtle text-dark border mb-2">Stage-Controlled Radius</span>
+                <span class="badge bg-warning-subtle text-dark border mb-2">1. Controlled Radius</span>
                 <h2 class="h5 fw-bold mb-2"><i class="bi bi-bullseye text-warning me-2"></i>5 KM &rarr; 7 KM &rarr; 10 KM</h2>
-                <p class="small text-muted mb-3">
-                    Live Nearby Search begins strictly at 5 KM and expands to 7 KM and 10 KM only when needed with your consent.
+                <p class="small text-muted mb-0">
+                    Live Help always starts within 5 KM and expands to 7 KM and 10 KM only with your confirmation so you connect with people truly nearby.
                 </p>
-                <a href="{% url 'requests:nearby_hub' %}" class="small fw-semibold text-decoration-none">Open Nearby Hub &rarr;</a>
             </div>
         </div>
         <div class="col-md-4">
             <div class="th-card p-4 h-100">
-                <span class="badge bg-success-subtle text-success border mb-2">Real-Time Status</span>
-                <h2 class="h5 fw-bold mb-2"><i class="bi bi-person-check-fill text-success me-2"></i>{{ live_online_count }} Helper{{ live_online_count|pluralize }} Live Now</h2>
-                <p class="small text-muted mb-3">
-                    {{ active_nearby_count }} active nearby live request{{ active_nearby_count|pluralize }} currently coordinating across the community.
+                <span class="badge bg-success-subtle text-success border mb-2">2. Live Arrival Tracker</span>
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-bicycle text-success me-2"></i>Real-Time Helper Movement</h2>
+                <p class="small text-muted mb-0">
+                    Once a helper accepts, track their live approach on the map with ETA, distance updates, and milestones (Accepted &rarr; On the Way &rarr; Arriving Soon &rarr; Arrived).
                 </p>
-                <a href="{% url 'accounts:nearby_settings' %}" class="small fw-semibold text-decoration-none">Manage My Live Status &rarr;</a>
             </div>
         </div>
         <div class="col-md-4">
             <div class="th-card p-4 h-100">
-                <span class="badge bg-primary-subtle text-primary border mb-2">Consent &amp; Safety First</span>
-                <h2 class="h5 fw-bold mb-2"><i class="bi bi-shield-check text-primary me-2"></i>Google Maps Navigation</h2>
-                <p class="small text-muted mb-3">
-                    Exact GPS coordinates stay hidden until you select an accepted helper, with instant stop-sharing and safety controls.
+                <span class="badge bg-primary-subtle text-primary border mb-2">3. Google Maps &amp; Privacy</span>
+                <h2 class="h5 fw-bold mb-2"><i class="bi bi-shield-check text-primary me-2"></i>Consent-First GPS</h2>
+                <p class="small text-muted mb-0">
+                    Exact coordinates are visible only between the requester and accepted helper, and cleared automatically on completion or stop-sharing.
                 </p>
-                <a href="{% url 'requests:community_board' %}" class="small fw-semibold text-decoration-none">Open Community Board &rarr;</a>
             </div>
+        </div>
+    </div>
+
+    <div class="th-card p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 bg-light">
+        <div>
+            <h3 class="h6 fw-bold mb-1">Looking for Standard / Non-Live Help?</h3>
+            <p class="small text-muted mb-0">You can still post regular online help requests, browse the Community Board, or offer general guidance anytime.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'requests:create' %}" class="btn btn-sm btn-th-outline">Standard Request</a>
+            <a href="{% url 'requests:community_board' %}" class="btn btn-sm btn-th-outline">Community Board</a>
+            <a href="{% url 'requests:browse' %}" class="btn btn-sm btn-th-outline">Explore All Help</a>
         </div>
     </div>
 </div>
