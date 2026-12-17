@@ -1,0 +1,12 @@
+{% extends 'emails/base_email.html' %}
+{% block email_body %}
+<p><strong>New Contact &amp; Support Message</strong></p>
+<ul>
+  <li><strong>From:</strong> {{ contact_msg.name }} &lt;{{ contact_msg.email }}&gt;</li>
+  <li><strong>Subject:</strong> {{ contact_msg.subject }}</li>
+  <li><strong>Submitted:</strong> {{ contact_msg.created_at|date:"Y-m-d H:i" }} UTC</li>
+</ul>
+<p><strong>Message:</strong></p>
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;white-space:pre-line;">{{ contact_msg.message }}</div>
+<p style="margin-top:14px;color:#64748b;font-size:13px;">Reply directly to this email to respond to {{ contact_msg.name }} ({{ contact_msg.email }}).</p>
+{% endblock %}

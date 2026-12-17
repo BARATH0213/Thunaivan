@@ -274,16 +274,28 @@ class ThunaivanPlatformTests(TestCase):
         resp = self.client.get(reverse('accounts:helpers_directory'), {'skill': 'Django'})
         self.assertContains(resp, 'Karthik Vel')
 
-        self.client.post(
-            reverse('core:contact'),
-            {
-                'name': 'Visitor',
-                'email': 'visitor@example.com',
-                'subject': 'Appreciation',
-                'message': 'Love this global helping platform!',
-            },
-        )
-        self.assertEqual(ContactMessage.objects.count(), 1)
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(
+            MAILERS={'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}},
+            SUPPORT_EMAIL='thunaivansupport@gmail.com',
+        ):
+            mail.outbox.clear()
+            self.client.post(
+                reverse('core:contact'),
+                {
+                    'name': 'Visitor',
+                    'email': 'visitor@example.com',
+                    'subject': 'Appreciation',
+                    'message': 'Love this global helping platform!',
+                },
+            )
+            self.assertEqual(ContactMessage.objects.count(), 1)
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertEqual(mail.outbox[0].to, ['thunaivansupport@gmail.com'])
+            self.assertIn('Appreciation', mail.outbox[0].subject)
+            self.assertEqual(mail.outbox[0].reply_to, ['Visitor <visitor@example.com>'])
 
     def test_admin_dashboard_permissions_and_moderation(self):
         help_req = HelpRequest.objects.create(

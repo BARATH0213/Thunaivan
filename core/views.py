@@ -148,13 +148,16 @@ def help_centre_view(request):
 
 
 def contact_view(request):
+    from core.email_service import send_contact_support_email
+
     if request.method == 'POST':
         form = ContactForm(request.POST)
         if form.is_valid():
-            form.save()
+            contact_msg = form.save()
+            send_contact_support_email(contact_msg)
             messages.success(
                 request,
-                'Thank you for contacting THUNAIVAN! Our community team has received your message.',
+                'Thank you for contacting THUNAIVAN! Your message has been sent to our support team.',
             )
             return redirect('core:contact')
     else:

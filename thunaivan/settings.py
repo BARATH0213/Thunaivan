@@ -221,6 +221,7 @@ _email_backend = os.environ.get(
 DEFAULT_FROM_EMAIL = os.environ.get(
     'DEFAULT_FROM_EMAIL', 'THUNAIVAN <noreply@thunaivan.org>'
 )
+SUPPORT_EMAIL = os.environ.get('SUPPORT_EMAIL', 'thunaivansupport@gmail.com').strip()
 
 BREVO_SMTP_HOST = os.environ.get('BREVO_SMTP_HOST', 'smtp-relay.brevo.com')
 BREVO_SMTP_PORT = int(os.environ.get('BREVO_SMTP_PORT', os.environ.get('EMAIL_PORT', '587')))

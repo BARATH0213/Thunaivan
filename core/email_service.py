@@ -38,7 +38,7 @@ def _clean_from_email(raw_from):
     return (sender_name or 'THUNAIVAN').strip(), sender_email.strip()
 
 
-def _send_via_brevo_https_api(subject, recipients, text_body, html_body=None):
+def _send_via_brevo_https_api(subject, recipients, text_body, html_body=None, reply_to=None):
     """Send transactional email via Brevo HTTPS v3 API (port 443, works on Render Free tier)."""
     api_key = (getattr(settings, 'BREVO_API_KEY', '') or '').strip().strip('"').strip("'")
     if not api_key:
@@ -58,6 +58,13 @@ def _send_via_brevo_https_api(subject, recipients, text_body, html_body=None):
         'subject': subject,
         'textContent': text_body,
     }
+    if reply_to:
+        reply_addr = reply_to[0] if isinstance(reply_to, (list, tuple)) else reply_to
+        r_name, r_email = parseaddr(str(reply_addr or '').strip())
+        if r_email and '@' in r_email:
+            payload['replyTo'] = {'email': r_email}
+            if r_name:
+                payload['replyTo']['name'] = r_name
     if html_body:
         public_host = (
             getattr(settings, 'RENDER_EXTERNAL_HOSTNAME', '')
@@ -110,6 +117,7 @@ def send_thunaivan_email(
     html_template=None,
     context=None,
     fail_silently=True,
+    reply_to=None,
 ):
     """Send a branded plain-text + HTML email without exposing sensitive environment credentials."""
     recipients = [addr for addr in (to_emails or []) if addr]
@@ -138,7 +146,13 @@ def send_thunaivan_email(
 
     if use_brevo_api:
         try:
-            _send_via_brevo_https_api(formatted_subject, recipients, text_body, html_body)
+            _send_via_brevo_https_api(
+                formatted_subject,
+                recipients,
+                text_body,
+                html_body,
+                reply_to=reply_to,
+            )
             return True
         except EmailDeliveryException:
             if not fail_silently:
@@ -150,6 +164,7 @@ def send_thunaivan_email(
         body=text_body,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=recipients,
+        reply_to=reply_to or None,
     )
     if html_body:
         msg.attach_alternative(html_body, 'text/html')
@@ -254,4 +269,21 @@ def send_help_update_email(recipient, subject, summary_text, action_label='Open 
             'action_label': action_label,
         },
         fail_silently=True,
+    )
+
+
+def send_contact_support_email(contact_msg):
+    """Forward Contact Us submissions directly to THUNAIVAN support email."""
+    support_email = getattr(settings, 'SUPPORT_EMAIL', 'thunaivansupport@gmail.com')
+    if not support_email or not contact_msg:
+        return False
+    reply_addr = f'{contact_msg.name} <{contact_msg.email}>' if contact_msg.name else contact_msg.email
+    return send_thunaivan_email(
+        subject=f'THUNAIVAN Support: {contact_msg.subject}',
+        to_emails=[support_email],
+        text_template='emails/contact_support.txt',
+        html_template='emails/contact_support.html',
+        context={'contact_msg': contact_msg},
+        fail_silently=True,
+        reply_to=[reply_addr],
     )

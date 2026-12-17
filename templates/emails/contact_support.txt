@@ -1,0 +1,8 @@
+New Contact & Support Message on THUNAIVAN
+
+From: {{ contact_msg.name }} <{{ contact_msg.email }}>
+Subject: {{ contact_msg.subject }}
+Submitted: {{ contact_msg.created_at|date:"Y-m-d H:i" }} UTC
+
+Message:
+{{ contact_msg.message }}
