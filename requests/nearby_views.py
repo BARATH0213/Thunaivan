@@ -1,4 +1,5 @@
 from datetime import timedelta
+import json
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -23,6 +24,7 @@ from .nearby_utils import (
     expand_nearby_search,
     expire_stale_nearby_requests,
     find_nearby_helpers,
+    haversine_km,
     notify_nearby_helpers_for_request,
     retry_nearby_search,
     validate_coordinates,
@@ -577,3 +579,205 @@ def nearby_stop_sharing_view(request, pk):
         'Location sharing stopped. Your exact GPS coordinates have been removed.',
     )
     return redirect('requests:detail', pk=help_request.pk)
+
+
+def _build_tracking_payload(help_request):
+    """Build safe JSON payload for authorized live helper arrival tracking."""
+    distance_km = None
+    eta_minutes = None
+    if (
+        help_request.helper_current_lat is not None
+        and help_request.helper_current_lng is not None
+        and help_request.latitude is not None
+        and help_request.longitude is not None
+    ):
+        distance_km = round(
+            haversine_km(
+                help_request.helper_current_lat,
+                help_request.helper_current_lng,
+                help_request.latitude,
+                help_request.longitude,
+            ),
+            2,
+        )
+        if help_request.arrival_stage == HelpRequest.ARRIVAL_ARRIVED or distance_km <= 0.06:
+            eta_minutes = 0
+        elif distance_km <= 0.35:
+            eta_minutes = 1
+        else:
+            eta_minutes = max(1, round((distance_km / 22.0) * 60))
+
+    updated_seconds_ago = None
+    if help_request.helper_location_updated_at:
+        updated_seconds_ago = max(
+            0, int((timezone.now() - help_request.helper_location_updated_at).total_seconds())
+        )
+
+    helper = help_request.accepted_helper
+    return {
+        'ok': True,
+        'tracking_active': bool(help_request.helper_tracking_active),
+        'location_sharing_active': bool(help_request.location_sharing_active),
+        'helper_name': helper.profile.display_name if helper else '',
+        'helper_initials': helper.profile.initials if helper else 'H',
+        'seeker_lat': float(help_request.latitude) if help_request.latitude is not None else None,
+        'seeker_lng': float(help_request.longitude) if help_request.longitude is not None else None,
+        'helper_lat': float(help_request.helper_current_lat) if help_request.helper_current_lat is not None else None,
+        'helper_lng': float(help_request.helper_current_lng) if help_request.helper_current_lng is not None else None,
+        'distance_km': distance_km,
+        'eta_minutes': eta_minutes,
+        'arrival_stage': help_request.arrival_stage or HelpRequest.ARRIVAL_ACCEPTED,
+        'arrival_stage_label': help_request.get_arrival_stage_display(),
+        'request_status': help_request.status,
+        'request_status_label': help_request.get_status_display(),
+        'updated_seconds_ago': updated_seconds_ago,
+    }
+
+
+@login_required
+def nearby_tracking_status_view(request, pk):
+    """Return live arrival tracking coordinates & ETA only to the requester or accepted helper."""
+    expire_stale_nearby_requests()
+    help_request = get_object_or_404(
+        HelpRequest.objects.select_related('accepted_helper', 'accepted_helper__profile'),
+        pk=pk,
+        is_nearby_request=True,
+    )
+    if request.user.pk not in (help_request.seeker_id, help_request.accepted_helper_id):
+        return HttpResponseForbidden('Only the requester and selected helper can view live arrival tracking.')
+    if is_users_blocked(request.user, help_request.seeker):
+        return HttpResponseForbidden('Tracking unavailable due to account block.')
+
+    return JsonResponse(_build_tracking_payload(help_request))
+
+
+@login_required
+@require_POST
+def nearby_tracking_update_view(request, pk):
+    """Allow only the accepted helper to stream live GPS updates and arrival stage milestones."""
+    expire_stale_nearby_requests()
+    help_request = get_object_or_404(
+        HelpRequest.objects.select_related('accepted_helper', 'accepted_helper__profile', 'seeker'),
+        pk=pk,
+        is_nearby_request=True,
+        is_active=True,
+    )
+    if help_request.accepted_helper_id != request.user.pk:
+        return HttpResponseForbidden('Only the accepted helper can share live arrival updates.')
+    if is_users_blocked(request.user, help_request.seeker):
+        return HttpResponseForbidden('Tracking unavailable due to account block.')
+    if help_request.status in (
+        HelpRequest.STATUS_COMPLETED,
+        HelpRequest.STATUS_CANCELLED,
+        HelpRequest.STATUS_EXPIRED,
+    ) or not help_request.location_sharing_active:
+        return JsonResponse(
+            {'ok': False, 'error': 'Tracking is unavailable for inactive or closed requests.'},
+            status=400,
+        )
+
+    payload = {}
+    if request.content_type and 'application/json' in request.content_type:
+        try:
+            payload = json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            payload = {}
+    else:
+        payload = request.POST
+
+    action = (payload.get('action') or '').strip()
+    now = timezone.now()
+
+    if action == 'stop':
+        help_request.helper_tracking_active = False
+        help_request.helper_current_lat = None
+        help_request.helper_current_lng = None
+        help_request.helper_location_updated_at = None
+        help_request.save(
+            update_fields=[
+                'helper_tracking_active',
+                'helper_current_lat',
+                'helper_current_lng',
+                'helper_location_updated_at',
+                'updated_at',
+            ]
+        )
+        return JsonResponse(_build_tracking_payload(help_request))
+
+    prev_stage = help_request.arrival_stage
+    lat_raw = payload.get('lat')
+    lng_raw = payload.get('lng')
+    requested_stage = (payload.get('stage') or '').strip()
+    valid_stages = {
+        HelpRequest.ARRIVAL_ACCEPTED,
+        HelpRequest.ARRIVAL_ON_THE_WAY,
+        HelpRequest.ARRIVAL_ARRIVING_SOON,
+        HelpRequest.ARRIVAL_ARRIVED,
+    }
+
+    update_fields = ['updated_at']
+    if lat_raw not in (None, '') and lng_raw not in (None, ''):
+        try:
+            lat, lng = validate_coordinates(lat_raw, lng_raw)
+        except ValueError as exc:
+            return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+        help_request.helper_current_lat = lat
+        help_request.helper_current_lng = lng
+        help_request.helper_tracking_active = True
+        help_request.helper_location_updated_at = now
+        update_fields.extend([
+            'helper_current_lat',
+            'helper_current_lng',
+            'helper_tracking_active',
+            'helper_location_updated_at',
+        ])
+
+        dist_km = haversine_km(lat, lng, help_request.latitude, help_request.longitude)
+        if requested_stage in valid_stages:
+            help_request.arrival_stage = requested_stage
+        elif help_request.arrival_stage == HelpRequest.ARRIVAL_ARRIVED or dist_km <= 0.06:
+            help_request.arrival_stage = HelpRequest.ARRIVAL_ARRIVED
+        elif dist_km <= 0.35:
+            help_request.arrival_stage = HelpRequest.ARRIVAL_ARRIVING_SOON
+        else:
+            help_request.arrival_stage = HelpRequest.ARRIVAL_ON_THE_WAY
+        update_fields.append('arrival_stage')
+    elif requested_stage in valid_stages:
+        help_request.arrival_stage = requested_stage
+        update_fields.append('arrival_stage')
+    else:
+        return JsonResponse(
+            {'ok': False, 'error': 'Provide valid GPS coordinates or an arrival stage.'},
+            status=400,
+        )
+
+    if (
+        help_request.status == HelpRequest.STATUS_HELPER_ACCEPTED
+        and help_request.arrival_stage != HelpRequest.ARRIVAL_ACCEPTED
+    ):
+        help_request.status = HelpRequest.STATUS_IN_PROGRESS
+        update_fields.append('status')
+
+    help_request.save(update_fields=list(dict.fromkeys(update_fields)))
+
+    if prev_stage != help_request.arrival_stage:
+        if help_request.arrival_stage == HelpRequest.ARRIVAL_ON_THE_WAY:
+            create_notification(
+                recipient=help_request.seeker,
+                actor=request.user,
+                notification_type='status_changed',
+                title='Helper is on the way!',
+                message=f'{request.user.profile.display_name} started moving toward your location for "{help_request.title}". Open Live Tracking on the request page.',
+                link=f'/requests/{help_request.pk}/',
+            )
+        elif help_request.arrival_stage == HelpRequest.ARRIVAL_ARRIVED:
+            create_notification(
+                recipient=help_request.seeker,
+                actor=request.user,
+                notification_type='status_changed',
+                title='Your helper has arrived!',
+                message=f'{request.user.profile.display_name} marked that they have arrived for "{help_request.title}".',
+                link=f'/requests/{help_request.pk}/',
+            )
+
+    return JsonResponse(_build_tracking_payload(help_request))

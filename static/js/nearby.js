@@ -351,13 +351,297 @@
         });
     }
 
+    function initLiveArrivalTracker() {
+        const container = document.getElementById('live-arrival-tracker');
+        const mapEl = document.getElementById('live-tracking-map');
+        if (!container || !mapEl || typeof L === 'undefined') return;
+
+        const statusUrl = container.getAttribute('data-status-url');
+        const updateUrl = container.getAttribute('data-update-url');
+        const csrfToken = container.getAttribute('data-csrf-token');
+        const isHelper = container.getAttribute('data-is-helper') === '1';
+        const seekerLat = parseFloat(container.getAttribute('data-seeker-lat'));
+        const seekerLng = parseFloat(container.getAttribute('data-seeker-lng'));
+        if (Number.isNaN(seekerLat) || Number.isNaN(seekerLng)) return;
+
+        const helperName = container.getAttribute('data-helper-name') || 'Helper';
+        const helperInitials = container.getAttribute('data-helper-initials') || 'H';
+
+        const subtitleEl = document.getElementById('tracker-subtitle');
+        const etaTextEl = document.getElementById('tracker-eta-text');
+        const distTextEl = document.getElementById('tracker-dist-text');
+        const lastUpdatedEl = document.getElementById('tracker-last-updated');
+        const feedbackEl = document.getElementById('helper-tracking-feedback');
+        const startBtn = document.getElementById('btn-start-live-tracking');
+        const stopBtn = document.getElementById('btn-stop-live-tracking');
+        const pingBtn = document.getElementById('btn-ping-gps-once');
+
+        const map = L.map('live-tracking-map').setView([seekerLat, seekerLng], 15);
+        attachStreetTiles(map);
+
+        const destIcon = L.divIcon({
+            className: 'th-dest-pin-wrap',
+            html: '<div class="th-dest-pin"><i class="bi bi-geo-alt-fill"></i></div>',
+            iconSize: [34, 34],
+            iconAnchor: [17, 30]
+        });
+        L.marker([seekerLat, seekerLng], { icon: destIcon })
+            .addTo(map)
+            .bindPopup('<strong>Help Destination</strong>');
+
+        const helperIcon = L.divIcon({
+            className: 'th-helper-pin-wrap',
+            html: '<div class="th-helper-live-pin" title="' + helperName + '"><i class="bi bi-person-walking"></i></div>',
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+        });
+
+        let helperMarker = null;
+        let routeLine = null;
+        let currentPos = null;
+        let animFrameId = null;
+        let watchId = null;
+        let lastPostAt = 0;
+        let hasFitBoundsOnce = false;
+
+        const STAGE_ORDER = ['accepted', 'on_the_way', 'arriving_soon', 'arrived'];
+
+        function updateStepper(stage) {
+            const idx = Math.max(0, STAGE_ORDER.indexOf(stage || 'accepted'));
+            container.querySelectorAll('.th-arrival-step').forEach(function (stepEl) {
+                const stepName = stepEl.getAttribute('data-step');
+                const sIdx = STAGE_ORDER.indexOf(stepName);
+                stepEl.classList.toggle('is-done', sIdx < idx);
+                stepEl.classList.toggle('is-current', sIdx === idx);
+            });
+        }
+
+        function animateHelperMarker(targetLat, targetLng) {
+            if (!helperMarker) {
+                helperMarker = L.marker([targetLat, targetLng], { icon: helperIcon })
+                    .addTo(map)
+                    .bindPopup('<strong>' + helperName + '</strong><br>Arriving to help');
+                currentPos = { lat: targetLat, lng: targetLng };
+                routeLine = L.polyline(
+                    [[targetLat, targetLng], [seekerLat, seekerLng]],
+                    { color: '#4c32a8', weight: 4, dashArray: '8, 8', opacity: 0.85 }
+                ).addTo(map);
+                if (!hasFitBoundsOnce) {
+                    hasFitBoundsOnce = true;
+                    map.fitBounds(routeLine.getBounds(), { padding: [45, 45], maxZoom: 16 });
+                }
+                return;
+            }
+
+            if (animFrameId) {
+                window.cancelAnimationFrame(animFrameId);
+            }
+            const startLat = currentPos ? currentPos.lat : targetLat;
+            const startLng = currentPos ? currentPos.lng : targetLng;
+            const startTime = performance.now();
+            const duration = 900;
+
+            function step(now) {
+                const t = Math.min(1, (now - startTime) / duration);
+                const ease = 1 - Math.pow(1 - t, 3);
+                const lat = startLat + (targetLat - startLat) * ease;
+                const lng = startLng + (targetLng - startLng) * ease;
+                currentPos = { lat: lat, lng: lng };
+                helperMarker.setLatLng([lat, lng]);
+                if (routeLine) {
+                    routeLine.setLatLngs([[lat, lng], [seekerLat, seekerLng]]);
+                }
+                if (t < 1) {
+                    animFrameId = window.requestAnimationFrame(step);
+                }
+            }
+            animFrameId = window.requestAnimationFrame(step);
+        }
+
+        function applyTrackingState(data) {
+            if (!data || !data.ok) return;
+            updateStepper(data.arrival_stage);
+
+            if (etaTextEl) {
+                if (data.arrival_stage === 'arrived') {
+                    etaTextEl.textContent = 'Arrived!';
+                } else if (data.eta_minutes !== null && data.eta_minutes !== undefined) {
+                    etaTextEl.textContent = data.eta_minutes === 0
+                        ? 'Arrived!'
+                        : '~' + data.eta_minutes + ' min' + (data.eta_minutes === 1 ? '' : 's') + ' away';
+                } else {
+                    etaTextEl.textContent = data.arrival_stage_label || 'Helper Accepted';
+                }
+            }
+
+            if (distTextEl) {
+                if (data.distance_km !== null && data.distance_km !== undefined) {
+                    distTextEl.textContent = data.distance_km < 1
+                        ? Math.round(data.distance_km * 1000) + ' m'
+                        : data.distance_km.toFixed(2) + ' km';
+                } else {
+                    distTextEl.textContent = '--';
+                }
+            }
+
+            if (subtitleEl) {
+                if (data.arrival_stage === 'arrived') {
+                    subtitleEl.textContent = helperName + ' has arrived at the help location.';
+                } else if (data.tracking_active) {
+                    subtitleEl.textContent = helperName + ' is sharing live arriving location';
+                } else {
+                    subtitleEl.textContent = 'Waiting for ' + helperName + ' to start live arrival sharing';
+                }
+            }
+
+            if (lastUpdatedEl) {
+                if (data.updated_seconds_ago !== null && data.updated_seconds_ago !== undefined) {
+                    lastUpdatedEl.textContent = data.updated_seconds_ago < 8
+                        ? 'Live GPS updated just now'
+                        : 'Last GPS update ' + data.updated_seconds_ago + 's ago';
+                } else {
+                    lastUpdatedEl.textContent = 'Live updates refresh automatically every 4 seconds.';
+                }
+            }
+
+            if (data.helper_lat !== null && data.helper_lng !== null && (data.tracking_active || data.arrival_stage === 'arrived')) {
+                animateHelperMarker(data.helper_lat, data.helper_lng);
+            } else if (helperMarker) {
+                map.removeLayer(helperMarker);
+                if (routeLine) map.removeLayer(routeLine);
+                helperMarker = null;
+                routeLine = null;
+                hasFitBoundsOnce = false;
+            }
+
+            if (isHelper && startBtn && stopBtn) {
+                const liveOn = Boolean(watchId !== null || data.tracking_active);
+                startBtn.classList.toggle('d-none', liveOn);
+                stopBtn.classList.toggle('d-none', !liveOn);
+            }
+        }
+
+        // Initial render from server attributes
+        const initLat = parseFloat(container.getAttribute('data-helper-lat'));
+        const initLng = parseFloat(container.getAttribute('data-helper-lng'));
+        const initActive = container.getAttribute('data-tracking-active') === '1';
+        const initStage = container.getAttribute('data-arrival-stage') || 'accepted';
+        updateStepper(initStage);
+        if (!Number.isNaN(initLat) && !Number.isNaN(initLng) && (initActive || initStage === 'arrived')) {
+            animateHelperMarker(initLat, initLng);
+        }
+
+        function pollStatus() {
+            if (!statusUrl) return;
+            fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (resp) { return resp.ok ? resp.json() : null; })
+                .then(function (data) { if (data) applyTrackingState(data); })
+                .catch(function () {});
+        }
+
+        pollStatus();
+        window.setInterval(pollStatus, 4000);
+
+        if (isHelper && updateUrl) {
+            function sendTrackingUpdate(payload) {
+                return fetch(updateUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(payload)
+                })
+                    .then(function (resp) { return resp.json(); })
+                    .then(function (data) {
+                        if (data && data.ok) {
+                            applyTrackingState(data);
+                            if (feedbackEl) {
+                                feedbackEl.textContent = 'Live status synced (' + data.arrival_stage_label + ').';
+                            }
+                        } else if (feedbackEl && data && data.error) {
+                            feedbackEl.textContent = data.error;
+                        }
+                    })
+                    .catch(function () {
+                        if (feedbackEl) feedbackEl.textContent = 'Could not update tracking right now.';
+                    });
+            }
+
+            if (startBtn) {
+                startBtn.addEventListener('click', function () {
+                    if (!navigator.geolocation) {
+                        if (feedbackEl) feedbackEl.textContent = 'Browser geolocation is not supported on this device.';
+                        return;
+                    }
+                    if (feedbackEl) feedbackEl.textContent = 'Starting live GPS sharing...';
+                    watchId = navigator.geolocation.watchPosition(
+                        function (pos) {
+                            const now = Date.now();
+                            if (now - lastPostAt < 3500) return;
+                            lastPostAt = now;
+                            sendTrackingUpdate({
+                                lat: pos.coords.latitude.toFixed(6),
+                                lng: pos.coords.longitude.toFixed(6)
+                            });
+                        },
+                        function () {
+                            if (feedbackEl) feedbackEl.textContent = 'Unable to read live GPS. Please allow location permission in your browser.';
+                        },
+                        { enableHighAccuracy: true, maximumAge: 3000, timeout: 12000 }
+                    );
+                    startBtn.classList.add('d-none');
+                    if (stopBtn) stopBtn.classList.remove('d-none');
+                });
+            }
+
+            if (stopBtn) {
+                stopBtn.addEventListener('click', function () {
+                    if (watchId !== null && navigator.geolocation) {
+                        navigator.geolocation.clearWatch(watchId);
+                        watchId = null;
+                    }
+                    sendTrackingUpdate({ action: 'stop' });
+                });
+            }
+
+            if (pingBtn) {
+                pingBtn.addEventListener('click', function () {
+                    if (!navigator.geolocation) return;
+                    if (feedbackEl) feedbackEl.textContent = 'Fetching current GPS position...';
+                    navigator.geolocation.getCurrentPosition(
+                        function (pos) {
+                            sendTrackingUpdate({
+                                lat: pos.coords.latitude.toFixed(6),
+                                lng: pos.coords.longitude.toFixed(6)
+                            });
+                        },
+                        function () {
+                            if (feedbackEl) feedbackEl.textContent = 'GPS unavailable or permission denied.';
+                        },
+                        { enableHighAccuracy: true, timeout: 10000 }
+                    );
+                });
+            }
+
+            container.querySelectorAll('[data-stage-btn]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    sendTrackingUpdate({ stage: btn.getAttribute('data-stage-btn') });
+                });
+            });
+        }
+    }
+
     window.ThunaivanNearby = {
         initPickerMap: initPickerMap,
-        initReadOnlyLocationMap: initReadOnlyLocationMap
+        initReadOnlyLocationMap: initReadOnlyLocationMap,
+        initLiveArrivalTracker: initLiveArrivalTracker
     };
 
     document.addEventListener('DOMContentLoaded', function () {
         initReadOnlyLocationMap();
+        initLiveArrivalTracker();
         initExpansionCountdowns();
     });
 })();

@@ -96,6 +96,17 @@ class HelpRequest(models.Model):
         (URGENCY_HIGH, 'High - Soon (Non-Emergency)'),
     ]
 
+    ARRIVAL_ACCEPTED = 'accepted'
+    ARRIVAL_ON_THE_WAY = 'on_the_way'
+    ARRIVAL_ARRIVING_SOON = 'arriving_soon'
+    ARRIVAL_ARRIVED = 'arrived'
+    ARRIVAL_STAGE_CHOICES = [
+        (ARRIVAL_ACCEPTED, 'Helper Accepted'),
+        (ARRIVAL_ON_THE_WAY, 'On the Way'),
+        (ARRIVAL_ARRIVING_SOON, 'Arriving Soon'),
+        (ARRIVAL_ARRIVED, 'Arrived'),
+    ]
+
     SERVICE_FREE = 'free'
     SERVICE_PAID = 'paid'
     SERVICE_EITHER = 'either'
@@ -172,6 +183,20 @@ class HelpRequest(models.Model):
         null=True,
         blank=True,
         related_name='accepted_nearby_requests',
+    )
+    helper_tracking_active = models.BooleanField(default=False)
+    helper_current_lat = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    helper_current_lng = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    helper_location_updated_at = models.DateTimeField(null=True, blank=True)
+    arrival_stage = models.CharField(
+        max_length=20,
+        choices=ARRIVAL_STAGE_CHOICES,
+        default=ARRIVAL_ACCEPTED,
+        blank=True,
     )
     expires_at = models.DateTimeField(null=True, blank=True)
     location_cleared_at = models.DateTimeField(null=True, blank=True)
@@ -301,6 +326,10 @@ class HelpRequest(models.Model):
         self.longitude = None
         self.location_sharing_active = False
         self.location_cleared_at = timezone.now()
+        self.helper_tracking_active = False
+        self.helper_current_lat = None
+        self.helper_current_lng = None
+        self.helper_location_updated_at = None
         if commit:
             self.save(
                 update_fields=[
@@ -308,6 +337,10 @@ class HelpRequest(models.Model):
                     'longitude',
                     'location_sharing_active',
                     'location_cleared_at',
+                    'helper_tracking_active',
+                    'helper_current_lat',
+                    'helper_current_lng',
+                    'helper_location_updated_at',
                     'updated_at',
                 ]
             )

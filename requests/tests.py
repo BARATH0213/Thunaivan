@@ -619,3 +619,120 @@ class NearbyRadiusExpansionTests(TestCase):
         cfg.max_radius_km = 15
         with self.assertRaises(ValidationError):
             cfg.full_clean()
+
+
+class LiveArrivalTrackingTests(TestCase):
+    """Tests for food-delivery style live helper arrival tracking and strict privacy permissions."""
+
+    def setUp(self):
+        self.category, _ = HelpCategory.objects.get_or_create(name='Daily Life Assistance')
+        self.seeker = User.objects.create_user(
+            username='track_seeker',
+            email='track_seeker@example.com',
+            password='StrongPassword123!',
+            first_name='Meena',
+        )
+        self.helper = User.objects.create_user(
+            username='track_helper',
+            email='track_helper@example.com',
+            password='StrongPassword123!',
+            first_name='Arjun',
+        )
+        self.outsider = User.objects.create_user(
+            username='track_outsider',
+            email='track_outsider@example.com',
+            password='StrongPassword123!',
+        )
+        self.req = HelpRequest.objects.create(
+            seeker=self.seeker,
+            category=self.category,
+            title='Need immediate charger assistance',
+            description='At office lobby',
+            is_nearby_request=True,
+            latitude=13.082700,
+            longitude=80.270700,
+            search_radius_km=5,
+            location_consent_given=True,
+            location_sharing_active=True,
+            status=HelpRequest.STATUS_HELPER_ACCEPTED,
+            accepted_helper=self.helper,
+        )
+
+    def test_tracking_access_restricted_to_seeker_and_accepted_helper(self):
+        self.client.force_login(self.outsider)
+        resp_status = self.client.get(reverse('requests:nearby_tracking_status', args=[self.req.pk]))
+        self.assertEqual(resp_status.status_code, 403)
+
+        resp_update = self.client.post(
+            reverse('requests:nearby_tracking_update', args=[self.req.pk]),
+            {'lat': '13.090000', 'lng': '80.270700'},
+        )
+        self.assertEqual(resp_update.status_code, 403)
+
+        # Seeker can view status but cannot spoof helper live updates
+        self.client.force_login(self.seeker)
+        self.assertEqual(
+            self.client.get(reverse('requests:nearby_tracking_status', args=[self.req.pk])).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse('requests:nearby_tracking_update', args=[self.req.pk]),
+                {'lat': '13.090000', 'lng': '80.270700'},
+            ).status_code,
+            403,
+        )
+
+    def test_helper_live_updates_progress_stages_eta_and_cleanup(self):
+        import json
+
+        # 1. Helper shares live coordinates ~1.1 km away -> on_the_way + in_progress
+        self.client.force_login(self.helper)
+        resp = self.client.post(
+            reverse('requests:nearby_tracking_update', args=[self.req.pk]),
+            data=json.dumps({'lat': '13.092700', 'lng': '80.270700'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data['tracking_active'])
+        self.assertEqual(data['arrival_stage'], HelpRequest.ARRIVAL_ON_THE_WAY)
+        self.assertGreater(data['distance_km'], 0.8)
+        self.assertGreaterEqual(data['eta_minutes'], 1)
+        self.assertEqual(data['request_status'], HelpRequest.STATUS_IN_PROGRESS)
+
+        # 2. Requester polls live tracking endpoint and renders tracker UI
+        self.client.force_login(self.seeker)
+        poll = self.client.get(reverse('requests:nearby_tracking_status', args=[self.req.pk]))
+        self.assertEqual(poll.status_code, 200)
+        self.assertAlmostEqual(poll.json()['helper_lat'], 13.092700, places=4)
+        detail = self.client.get(reverse('requests:detail', args=[self.req.pk]))
+        self.assertContains(detail, 'Live Arrival Tracker')
+
+        # 3. Helper gets within 200m -> auto arriving_soon
+        self.client.force_login(self.helper)
+        resp_near = self.client.post(
+            reverse('requests:nearby_tracking_update', args=[self.req.pk]),
+            data=json.dumps({'lat': '13.084200', 'lng': '80.270700'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_near.json()['arrival_stage'], HelpRequest.ARRIVAL_ARRIVING_SOON)
+        self.assertEqual(resp_near.json()['eta_minutes'], 1)
+
+        # 4. Helper reaches destination -> arrived
+        resp_arrived = self.client.post(
+            reverse('requests:nearby_tracking_update', args=[self.req.pk]),
+            data=json.dumps({'lat': '13.082700', 'lng': '80.270700'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_arrived.json()['arrival_stage'], HelpRequest.ARRIVAL_ARRIVED)
+        self.assertEqual(resp_arrived.json()['eta_minutes'], 0)
+
+        # 5. Stopping tracking clears helper live coordinates
+        resp_stop = self.client.post(
+            reverse('requests:nearby_tracking_update', args=[self.req.pk]),
+            data=json.dumps({'action': 'stop'}),
+            content_type='application/json',
+        )
+        self.assertFalse(resp_stop.json()['tracking_active'])
+        self.assertIsNone(resp_stop.json()['helper_lat'])
