@@ -6,6 +6,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.http import HttpResponse
 
 urlpatterns = [
     path('django-admin/', admin.site.urls),
@@ -18,6 +19,13 @@ urlpatterns = [
     path('reviews/', include('reviews.urls')),
     path('appreciation/', include('appreciation.urls')),
     path('safety/', include('safety.urls')),
+    path(
+    'google3b0476dd98bbae57.html',
+    lambda request: HttpResponse(
+        'google-site-verification: google3b0476dd98bbae57.html',
+        content_type='text/plain'
+    ),
+),
 ]
 
 if settings.DEBUG:
