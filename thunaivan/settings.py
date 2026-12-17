@@ -230,7 +230,9 @@ BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
 _smtp_host = os.environ.get('EMAIL_HOST', '') or (
     BREVO_SMTP_HOST if EMAIL_PROVIDER in ('brevo', 'smtp') else ''
 )
-_use_brevo_api = bool(BREVO_API_KEY) and EMAIL_PROVIDER in ('brevo', 'brevo_api', 'console')
+_use_brevo_api = bool(BREVO_API_KEY) and EMAIL_PROVIDER in (
+    'brevo', 'brevo_api', 'brevo-api', 'brevoapi', 'console'
+)
 _use_smtp = (
     not _use_brevo_api
     and (
@@ -260,6 +262,7 @@ elif _use_smtp:
                 in ('true', '1', 'yes'),
                 'username': BREVO_SMTP_LOGIN,
                 'password': BREVO_SMTP_KEY,
+                'timeout': int(os.environ.get('EMAIL_TIMEOUT', '8')),
             },
         }
     }
@@ -276,6 +279,29 @@ else:
 
 MESSAGE_TAGS = {
     message_constants.ERROR: 'danger',
+}
+
+# Ensure Django request/500 tracebacks appear cleanly in Render Logs
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+        'core.email_service': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+    },
 }
 
 # Production security hardening
