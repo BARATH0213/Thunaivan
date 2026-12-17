@@ -6,6 +6,7 @@ Configured for SQLite in local development and PostgreSQL (Neon) + WhiteNoise on
 import os
 from pathlib import Path
 import dj_database_url
+from django.contrib.messages import constants as message_constants
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -225,23 +226,41 @@ BREVO_SMTP_HOST = os.environ.get('BREVO_SMTP_HOST', 'smtp-relay.brevo.com')
 BREVO_SMTP_PORT = int(os.environ.get('BREVO_SMTP_PORT', os.environ.get('EMAIL_PORT', '587')))
 BREVO_SMTP_LOGIN = os.environ.get('BREVO_SMTP_LOGIN', os.environ.get('EMAIL_HOST_USER', ''))
 BREVO_SMTP_KEY = os.environ.get('BREVO_SMTP_KEY', os.environ.get('EMAIL_HOST_PASSWORD', ''))
-_smtp_host = os.environ.get('EMAIL_HOST', BREVO_SMTP_HOST if EMAIL_PROVIDER == 'brevo' else '')
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
+_smtp_host = os.environ.get('EMAIL_HOST', '') or (
+    BREVO_SMTP_HOST if EMAIL_PROVIDER in ('brevo', 'smtp') else ''
+)
+_use_brevo_api = bool(BREVO_API_KEY) and EMAIL_PROVIDER in ('brevo', 'brevo_api', 'console')
 _use_smtp = (
-    _email_backend == 'django.core.mail.backends.smtp.EmailBackend'
-    or (EMAIL_PROVIDER in ('brevo', 'smtp') and bool(_smtp_host) and bool(BREVO_SMTP_LOGIN) and bool(BREVO_SMTP_KEY))
+    not _use_brevo_api
+    and (
+        _email_backend == 'django.core.mail.backends.smtp.EmailBackend'
+        or (EMAIL_PROVIDER in ('brevo', 'smtp') and bool(_smtp_host) and bool(BREVO_SMTP_LOGIN) and bool(BREVO_SMTP_KEY))
+    )
 )
 
-if _use_smtp:
+if _use_brevo_api:
+    EMAIL_ACTIVE_MODE = 'brevo_api'
+    MAILERS = {
+        'default': {
+            'BACKEND': _email_backend,
+        }
+    }
+    if not DEBUG:
+        SILENCED_SYSTEM_CHECKS = ['mail.E001']
+elif _use_smtp:
     EMAIL_ACTIVE_MODE = 'brevo_smtp' if 'brevo' in _smtp_host.lower() or EMAIL_PROVIDER == 'brevo' else 'smtp'
     MAILERS = {
         'default': {
             'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
-            'HOST': _smtp_host,
-            'PORT': BREVO_SMTP_PORT,
-            'USE_TLS': os.environ.get('EMAIL_USE_TLS', 'True').lower()
-            in ('true', '1', 'yes'),
-            'USERNAME': BREVO_SMTP_LOGIN,
-            'PASSWORD': BREVO_SMTP_KEY,
+            'OPTIONS': {
+                'host': _smtp_host,
+                'port': BREVO_SMTP_PORT,
+                'use_tls': os.environ.get('EMAIL_USE_TLS', 'True').lower()
+                in ('true', '1', 'yes'),
+                'username': BREVO_SMTP_LOGIN,
+                'password': BREVO_SMTP_KEY,
+            },
         }
     }
 else:
@@ -254,6 +273,10 @@ else:
     if not DEBUG and 'console' in _email_backend:
         # Console fallback is intentional on initial deploy before Brevo SMTP credentials are added.
         SILENCED_SYSTEM_CHECKS = ['mail.E001']
+
+MESSAGE_TAGS = {
+    message_constants.ERROR: 'danger',
+}
 
 # Production security hardening
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'

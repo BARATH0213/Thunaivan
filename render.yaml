@@ -23,6 +23,8 @@ services:
         value: "console"
       - key: DEFAULT_FROM_EMAIL
         value: "THUNAIVAN <noreply@thunaivan.org>"
+      - key: BREVO_API_KEY
+        sync: false
       - key: BREVO_SMTP_HOST
         value: "smtp-relay.brevo.com"
       - key: BREVO_SMTP_PORT

@@ -5,8 +5,12 @@ and is pre-configured for Brevo SMTP via environment variables in production.
 """
 
 from email.mime.image import MIMEImage
+from email.utils import parseaddr
+import json
 import logging
 from pathlib import Path
+import urllib.error
+import urllib.request
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -23,6 +27,64 @@ def _format_subject(subject):
     if getattr(settings, 'IS_UAT', False) and not subject.startswith('[UAT'):
         return f'[UAT TEST] {subject}'
     return subject
+
+
+def _send_via_brevo_https_api(subject, recipients, text_body, html_body=None):
+    """Send transactional email via Brevo HTTPS v3 API (port 443, works on Render Free tier)."""
+    api_key = getattr(settings, 'BREVO_API_KEY', '')
+    if not api_key:
+        raise EmailDeliveryException('BREVO_API_KEY is not configured.')
+
+    sender_name, sender_email = parseaddr(settings.DEFAULT_FROM_EMAIL)
+    if not sender_email:
+        sender_email = 'noreply@thunaivan.org'
+    payload = {
+        'sender': {
+            'name': sender_name or 'THUNAIVAN',
+            'email': sender_email,
+        },
+        'to': [{'email': addr} for addr in recipients],
+        'subject': subject,
+        'textContent': text_body,
+    }
+    if html_body:
+        public_host = (
+            getattr(settings, 'RENDER_EXTERNAL_HOSTNAME', '')
+            or getattr(settings, 'PRODUCTION_DOMAIN', '')
+        ).strip()
+        public_host = public_host.removeprefix('https://').removeprefix('http://').rstrip('/')
+        if public_host:
+            logo_url = f'https://{public_host}{settings.STATIC_URL}images/thunaivan-email-logo.png'
+            html_body = html_body.replace('cid:thunaivan-logo@thunaivan.org', logo_url)
+        else:
+            html_body = html_body.replace('<img src="cid:thunaivan-logo@thunaivan.org"', '<img style="display:none;" src=""')
+        payload['htmlContent'] = html_body
+
+    req = urllib.request.Request(
+        'https://api.brevo.com/v3/smtp/email',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'accept': 'application/json',
+            'content-type': 'application/json',
+            'api-key': api_key,
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            if resp.status not in (200, 201, 202):
+                raise EmailDeliveryException(f'Brevo API returned HTTP {resp.status}.')
+    except urllib.error.HTTPError as exc:
+        err_body = ''
+        try:
+            err_body = exc.read().decode('utf-8', errors='ignore')[:300]
+        except Exception:
+            pass
+        logger.warning('Brevo HTTPS API HTTP %s for "%s": %s', exc.code, subject, err_body)
+        raise EmailDeliveryException('Could not deliver email via Brevo API.') from exc
+    except Exception as exc:
+        logger.warning('Brevo HTTPS API error (%s) for "%s".', type(exc).__name__, subject)
+        raise EmailDeliveryException('Could not deliver email via Brevo API.') from exc
 
 
 def send_thunaivan_email(
@@ -45,15 +107,35 @@ def send_thunaivan_email(
     if context:
         ctx.update(context)
 
+    formatted_subject = _format_subject(subject)
     text_body = render_to_string(text_template, ctx)
+    html_body = render_to_string(html_template, ctx) if html_template else None
+
+    default_mailer_backend = (
+        getattr(settings, 'MAILERS', {}).get('default', {}).get('BACKEND', '')
+    )
+    use_brevo_api = (
+        getattr(settings, 'EMAIL_ACTIVE_MODE', '') == 'brevo_api'
+        and bool(getattr(settings, 'BREVO_API_KEY', ''))
+        and 'locmem' not in default_mailer_backend
+    )
+
+    if use_brevo_api:
+        try:
+            _send_via_brevo_https_api(formatted_subject, recipients, text_body, html_body)
+            return True
+        except EmailDeliveryException:
+            if not fail_silently:
+                raise
+            return False
+
     msg = EmailMultiAlternatives(
-        subject=_format_subject(subject),
+        subject=formatted_subject,
         body=text_body,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=recipients,
     )
-    if html_template:
-        html_body = render_to_string(html_template, ctx)
+    if html_body:
         msg.attach_alternative(html_body, 'text/html')
 
         email_logo_path = Path(settings.BASE_DIR) / 'static' / 'images' / 'thunaivan-email-logo.png'
@@ -70,7 +152,7 @@ def send_thunaivan_email(
         msg.send(fail_silently=fail_silently)
         return True
     except Exception as exc:
-        logger.warning('THUNAIVAN email delivery failed for subject "%s".', subject)
+        logger.warning('THUNAIVAN email delivery failed (%s) for subject "%s".', type(exc).__name__, subject)
         if not fail_silently:
             raise EmailDeliveryException('Could not deliver email.') from exc
         return False
