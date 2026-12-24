@@ -43,7 +43,10 @@
                     <a href="{% url 'requests:live_help' %}" class="hero-collage-card hero-collage-card-wide border border-warning border-2">
                         <img src="{% static 'images/hero-live.svg' %}" alt="Live real-time community help">
                         <div>
-                            <span class="badge bg-danger text-white mb-1"><i class="bi bi-broadcast me-1"></i>Primary Focus &bull; Live Help</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="badge bg-danger text-white"><i class="bi bi-broadcast me-1"></i>Primary Focus &bull; Live Help</span>
+                                <span class="badge bg-success-subtle text-success border"><span class="th-online-dot me-1"></span>Live Map Tracking</span>
+                            </div>
                             <div class="fw-bold text-dark">Instant Nearby Support &amp; Live Arrival Map</div>
                             <div class="text-muted small">Pick a quick preset, confirm GPS, track your helper arriving on the map, and verify with a 4-digit PIN.</div>
                         </div>
@@ -71,26 +74,30 @@
     <div class="container">
         <div class="row g-3 text-center">
             <div class="col-6 col-lg-3">
-                <div class="p-3 rounded-3 bg-light border h-100">
-                    <div class="fs-3 fw-bold text-primary">{{ stats.members }}</div>
+                <div class="th-stat-card th-reveal h-100">
+                    <span class="th-stat-icon th-stat-icon-primary"><i class="bi bi-people-fill"></i></span>
+                    <div class="fs-3 fw-bold text-dark">{{ stats.members }}</div>
                     <div class="small text-muted fw-semibold">Community Members</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="p-3 rounded-3 bg-light border h-100">
+                <div class="th-stat-card th-reveal h-100">
+                    <span class="th-stat-icon th-stat-icon-live"><i class="bi bi-broadcast"></i></span>
                     <div class="fs-3 fw-bold text-danger">{{ stats.open_requests }}</div>
                     <div class="small text-muted fw-semibold">Open Requests</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="p-3 rounded-3 bg-light border h-100">
+                <div class="th-stat-card th-reveal h-100">
+                    <span class="th-stat-icon th-stat-icon-success"><i class="bi bi-patch-check-fill"></i></span>
                     <div class="fs-3 fw-bold text-success">{{ stats.completed_helps }}</div>
                     <div class="small text-muted fw-semibold">Helps Completed</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="p-3 rounded-3 bg-light border h-100">
-                    <div class="fs-3 fw-bold text-info">{{ stats.countries }}</div>
+                <div class="th-stat-card th-reveal h-100">
+                    <span class="th-stat-icon th-stat-icon-info"><i class="bi bi-globe-americas"></i></span>
+                    <div class="fs-3 fw-bold text-primary">{{ stats.countries }}</div>
                     <div class="small text-muted fw-semibold">Countries Connected</div>
                 </div>
             </div>
@@ -108,7 +115,8 @@
         </div>
         <div class="row g-3">
             <div class="col-md-4">
-                <div class="th-card p-4 h-100">
+                <div class="th-card th-card-hover th-step-card th-reveal p-4 h-100">
+                    <span class="th-step-watermark" aria-hidden="true">01</span>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="category-icon-box"><i class="bi bi-lightning-charge-fill"></i></span>
                         <span class="badge rounded-pill bg-light text-primary border">Step 1</span>
@@ -118,7 +126,8 @@
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="th-card p-4 h-100">
+                <div class="th-card th-card-hover th-step-card th-reveal p-4 h-100">
+                    <span class="th-step-watermark" aria-hidden="true">02</span>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="category-icon-box" style="background:var(--th-secondary-light);color:var(--th-secondary);"><i class="bi bi-geo-alt-fill"></i></span>
                         <span class="badge rounded-pill bg-light text-primary border">Step 2</span>
@@ -128,7 +137,8 @@
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="th-card p-4 h-100">
+                <div class="th-card th-card-hover th-step-card th-reveal p-4 h-100">
+                    <span class="th-step-watermark" aria-hidden="true">03</span>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="category-icon-box" style="background:var(--th-accent-soft);color:var(--th-accent);"><i class="bi bi-shield-fill-check"></i></span>
                         <span class="badge rounded-pill bg-light text-primary border">Step 3</span>

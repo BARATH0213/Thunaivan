@@ -291,4 +291,32 @@ document.addEventListener('DOMContentLoaded', function () {
             window.setInterval(checkNewAlerts, 30000);
         }
     }
+
+    // ---------- Navbar Scroll Elevation & Subtle Card Reveal ----------
+    const navbarEl = document.querySelector('.navbar-thunaivan');
+    if (navbarEl) {
+        const syncNavScroll = function () {
+            if (window.scrollY > 12) navbarEl.classList.add('is-scrolled');
+            else navbarEl.classList.remove('is-scrolled');
+        };
+        syncNavScroll();
+        window.addEventListener('scroll', syncNavScroll, { passive: true });
+    }
+
+    const revealEls = document.querySelectorAll('.th-reveal');
+    if (revealEls.length) {
+        if ('IntersectionObserver' in window) {
+            const revealObs = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        revealObs.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.08 });
+            revealEls.forEach(function (el) { revealObs.observe(el); });
+        } else {
+            revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+        }
+    }
 });

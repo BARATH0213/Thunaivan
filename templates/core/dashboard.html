@@ -95,28 +95,32 @@
             <!-- Zone 2: Clean Metrics + Online & Additional Help -->
             <div class="row g-3 mb-4">
                 <div class="col-6 col-lg-3">
-                    <div class="th-card p-3 h-100">
+                    <div class="th-stat-card h-100">
+                        <span class="th-stat-icon th-stat-icon-primary"><i class="bi bi-list-task"></i></span>
                         <div class="small text-muted">My Requests</div>
-                        <div class="fs-4 fw-bold text-primary">{{ summary.requests_count }}</div>
+                        <div class="fs-4 fw-bold text-dark">{{ summary.requests_count }}</div>
                         <a href="{% url 'requests:my_requests' %}" class="small text-decoration-none">Open &rarr;</a>
                     </div>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <div class="th-card p-3 h-100">
+                    <div class="th-stat-card h-100">
+                        <span class="th-stat-icon th-stat-icon-live"><i class="bi bi-hand-thumbs-up-fill"></i></span>
                         <div class="small text-muted">Help Given</div>
                         <div class="fs-4 fw-bold text-warning">{{ summary.help_given_count }}</div>
                         <a href="{% url 'offers:my_offers' %}" class="small text-decoration-none">My offers &rarr;</a>
                     </div>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <div class="th-card p-3 h-100">
+                    <div class="th-stat-card h-100">
+                        <span class="th-stat-icon th-stat-icon-success"><i class="bi bi-check2-circle"></i></span>
                         <div class="small text-muted">Completed &amp; Reviews</div>
                         <div class="fs-4 fw-bold text-success">{{ summary.completed_interactions }}</div>
                         <a href="{% url 'reviews:hub' %}" class="small text-decoration-none">Reviews ({{ summary.pending_reviews_count }}) &rarr;</a>
                     </div>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <div class="th-card p-3 h-100">
+                    <div class="th-stat-card h-100">
+                        <span class="th-stat-icon th-stat-icon-info"><i class="bi bi-award-fill"></i></span>
                         <div class="small text-muted">Community Impact</div>
                         <div class="fs-4 fw-bold text-primary">{{ impact_summary.total_contributions }} <span class="fs-6 fw-normal text-muted">({{ impact_summary.free_contributions }}F / {{ impact_summary.paid_contributions }}P)</span></div>
                         <a href="{% url 'appreciation:my_impact' %}" class="small text-decoration-none">Badges &amp; Certificates &rarr;</a>
@@ -165,7 +169,7 @@
             <div class="th-card p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h2 class="h5 fw-bold mb-0">My Activity &amp; Messages</h2>
-                    <ul class="nav nav-pills nav-fill gap-1" id="dashboardActivityTabs" role="tablist">
+                    <ul class="nav nav-pills th-segmented-pills gap-1" id="dashboardActivityTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active py-1 px-3 small fw-semibold" id="tab-req-btn" data-bs-toggle="pill" data-bs-target="#tab-req" type="button" role="tab">Requests</button>
                         </li>
