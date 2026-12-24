@@ -19,15 +19,24 @@
                     {% t "Need a helping hand? Have something valuable to share? THUNAIVAN connects people who need help with people who are ready to help, making the world a kinder place, one helping hand at a time." %}
                 </p>
 
-                <div class="th-btn-triple hero-cta-group mb-3">
-                    <a href="{% url 'requests:live_help' %}" class="btn btn-th-accent shadow-sm">
-                        <i class="bi bi-broadcast me-1"></i><span>{% t "Live Help" %}</span>
+                <div class="th-hero-cta-row mb-3">
+                    <a href="{% if user.is_authenticated %}{% url 'requests:request_nearby' %}{% else %}{% url 'accounts:register' %}{% endif %}" class="th-btn-hero-pill th-btn-hero-primary">
+                        <span class="th-btn-icon-badge" aria-hidden="true">
+                            <i class="bi {% if user.is_authenticated %}bi-geo-alt-fill{% else %}bi-person-plus-fill{% endif %}"></i>
+                        </span>
+                        <span>{% if user.is_authenticated %}{% t "Request Live Help Now" %}{% else %}{% t "Join THUNAIVAN" %}{% endif %}</span>
                     </a>
-                    <a href="{% if user.is_authenticated %}{% url 'requests:request_nearby' %}{% else %}{% url 'accounts:register' %}{% endif %}" class="btn btn-light fw-semibold text-primary">
-                        {% if user.is_authenticated %}<i class="bi bi-geo-alt-fill me-1"></i><span>{% t "Request Live Help Now" %}</span>{% else %}<i class="bi bi-person-plus-fill me-1"></i><span>{% t "Join THUNAIVAN" %}</span>{% endif %}
+                    <a href="{% url 'requests:live_help' %}" class="th-btn-hero-pill th-btn-hero-light">
+                        <span class="th-btn-icon-badge" aria-hidden="true">
+                            <i class="bi bi-broadcast"></i>
+                        </span>
+                        <span>{% t "Live Help" %}</span>
                     </a>
-                    <a href="{% url 'requests:browse' %}" class="btn btn-outline-light">
-                        <i class="bi bi-compass me-1"></i><span>{% t "Online Help" %}</span>
+                </div>
+                <div class="mb-4">
+                    <a href="{% url 'requests:browse' %}" class="th-hero-secondary-link">
+                        <i class="bi bi-compass"></i>
+                        <span>Need Online or Skill Help? Explore Open Requests &rarr;</span>
                     </a>
                 </div>
 
