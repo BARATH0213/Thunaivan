@@ -209,15 +209,29 @@ textarea:focus-visible {
 .th-btn-pair .btn,
 .th-btn-triple .btn {
     width: 100%;
-    min-height: 44px;
-    padding-inline: 0.85rem;
+    min-height: 46px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.92rem;
+    line-height: 1.25;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    white-space: nowrap;
+    text-align: center;
+    white-space: normal;
 }
 
-@media (max-width: 575.98px) {
+.hero-cta-group.th-btn-triple {
+    gap: 0.6rem;
+}
+
+.hero-cta-group .btn {
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.65rem 0.65rem;
+    min-height: 48px;
+}
+
+@media (max-width: 767.98px) {
     .th-btn-pair,
     .th-btn-triple {
         grid-template-columns: 1fr;

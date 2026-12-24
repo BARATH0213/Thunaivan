@@ -20,14 +20,14 @@
                 </p>
 
                 <div class="th-btn-triple hero-cta-group mb-3">
-                    <a href="{% url 'requests:live_help' %}" class="btn btn-th-accent btn-lg shadow-sm">
-                        <i class="bi bi-broadcast me-2"></i>{% t "Live Help" %}
+                    <a href="{% url 'requests:live_help' %}" class="btn btn-th-accent shadow-sm">
+                        <i class="bi bi-broadcast me-1"></i><span>{% t "Live Help" %}</span>
                     </a>
-                    <a href="{% if user.is_authenticated %}{% url 'requests:request_nearby' %}{% else %}{% url 'accounts:register' %}{% endif %}" class="btn btn-light btn-lg fw-semibold text-primary">
-                        {% if user.is_authenticated %}<i class="bi bi-geo-alt-fill me-2"></i>{% t "Request Live Help Now" %}{% else %}<i class="bi bi-person-plus-fill me-2"></i>{% t "Join THUNAIVAN" %}{% endif %}
+                    <a href="{% if user.is_authenticated %}{% url 'requests:request_nearby' %}{% else %}{% url 'accounts:register' %}{% endif %}" class="btn btn-light fw-semibold text-primary">
+                        {% if user.is_authenticated %}<i class="bi bi-geo-alt-fill me-1"></i><span>{% t "Request Live Help Now" %}</span>{% else %}<i class="bi bi-person-plus-fill me-1"></i><span>{% t "Join THUNAIVAN" %}</span>{% endif %}
                     </a>
-                    <a href="{% url 'requests:browse' %}" class="btn btn-outline-light btn-lg">
-                        <i class="bi bi-compass me-1"></i>{% t "Online Help" %}
+                    <a href="{% url 'requests:browse' %}" class="btn btn-outline-light">
+                        <i class="bi bi-compass me-1"></i><span>{% t "Online Help" %}</span>
                     </a>
                 </div>
 
