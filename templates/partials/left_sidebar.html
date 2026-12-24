@@ -13,8 +13,8 @@
         </div>
         {% else %}
         <div class="th-sidebar-user">
-            {% if user.profile.profile_photo %}
-                <img src="{{ user.profile.profile_photo.url }}" alt="{{ user.profile.display_name }}" class="avatar-circle avatar-sm th-sidebar-avatar">
+            {% if user.profile.has_photo %}
+                <img src="{{ user.profile.avatar_url }}" alt="{{ user.profile.display_name }}" class="avatar-circle avatar-sm th-sidebar-avatar">
             {% else %}
                 <span class="avatar-circle avatar-sm th-sidebar-avatar">{{ user.profile.initials }}</span>
             {% endif %}
@@ -117,9 +117,9 @@
     </nav>
     {% else %}
     <nav class="th-sidebar-nav" aria-label="THUNAIVAN Navigation">
-        <div class="th-sidebar-section-label">Primary &bull; Live Help</div>
+        <div class="th-sidebar-section-label">Live Help (Primary)</div>
 
-        <a href="{% url 'requests:live_help' %}" class="th-sb-link th-sb-live-featured {% if un == 'live_help' %}active{% endif %}">
+        <a href="{% url 'requests:live_help' %}" class="th-sb-link th-sb-live-featured {% if un == 'live_help' or un == 'nearby_hub' %}active{% endif %}">
             <span class="th-sb-icon"><i class="bi bi-broadcast"></i></span>
             <span class="th-sb-text">Live Help Hub</span>
             <span class="th-sb-badge th-sb-badge-live">LIVE</span>
@@ -128,99 +128,48 @@
             <span class="th-sb-icon"><i class="bi bi-crosshair"></i></span>
             <span class="th-sb-text">Request Live Help</span>
         </a>
-        <a href="{% url 'requests:nearby_hub' %}" class="th-sb-link {% if un == 'nearby_hub' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-geo-alt-fill"></i></span>
-            <span class="th-sb-text">Live Alerts &amp; Tracking</span>
-        </a>
         <a href="{% url 'accounts:nearby_settings' %}" class="th-sb-link {% if un == 'nearby_settings' %}active{% endif %}">
             <span class="th-sb-icon"><i class="bi bi-toggle-on"></i></span>
             <span class="th-sb-text">Helper Live Status</span>
         </a>
 
-        <div class="th-sidebar-section-label mt-2">Workspace</div>
+        <div class="th-sidebar-section-label mt-2">Additional Help</div>
 
         <a href="{% url 'core:dashboard' %}" class="th-sb-link {% if un == 'dashboard' %}active{% endif %}">
             <span class="th-sb-icon"><i class="bi bi-grid-1x2-fill"></i></span>
             <span class="th-sb-text">Dashboard</span>
+        </a>
+        <a href="{% url 'requests:browse' %}" class="th-sb-link {% if un == 'browse' or un == 'offer_help' or un == 'community_board' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-compass-fill"></i></span>
+            <span class="th-sb-text">Online &amp; Skill Help</span>
+        </a>
+        <a href="{% url 'requests:create' %}" class="th-sb-link {% if un == 'create' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-plus-circle-fill"></i></span>
+            <span class="th-sb-text">Post Standard Help</span>
+        </a>
+        <a href="{% url 'requests:my_requests' %}" class="th-sb-link {% if un == 'my_requests' or ns == 'offers' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-list-task"></i></span>
+            <span class="th-sb-text">My Activity</span>
         </a>
         <a href="{% url 'messaging:inbox' %}" class="th-sb-link {% if ns == 'messaging' %}active{% endif %}">
             <span class="th-sb-icon"><i class="bi bi-chat-dots-fill"></i></span>
             <span class="th-sb-text">Messages</span>
             {% if unread_messages_count %}<span class="th-sb-badge">{{ unread_messages_count }}</span>{% endif %}
         </a>
-        <a href="{% url 'notifications:list' %}" class="th-sb-link {% if ns == 'notifications' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-bell-fill"></i></span>
-            <span class="th-sb-text">Notifications</span>
-            {% if unread_notifications_count %}<span class="th-sb-badge th-sb-badge-gold">{{ unread_notifications_count }}</span>{% endif %}
-        </a>
 
-        <div class="th-sidebar-section-label mt-2">Other Help Options</div>
+        <div class="th-sidebar-section-label mt-2">Community &amp; Trust</div>
 
-        <a href="{% url 'requests:browse' %}" class="th-sb-link {% if un == 'browse' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-compass-fill"></i></span>
-            <span class="th-sb-text">Explore Help</span>
-        </a>
-        <a href="{% url 'requests:community_board' %}" class="th-sb-link {% if un == 'community_board' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-kanban-fill"></i></span>
-            <span class="th-sb-text">Community Board</span>
-        </a>
-        <a href="{% url 'requests:create' %}" class="th-sb-link {% if un == 'create' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-plus-circle-fill"></i></span>
-            <span class="th-sb-text">Standard Request</span>
-        </a>
-        <a href="{% url 'requests:offer_help' %}" class="th-sb-link {% if un == 'offer_help' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-heart-fill"></i></span>
-            <span class="th-sb-text">Offer Help</span>
-        </a>
-        <a href="{% url 'requests:my_requests' %}" class="th-sb-link {% if un == 'my_requests' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-list-task"></i></span>
-            <span class="th-sb-text">My Help Requests</span>
-        </a>
-        <a href="{% url 'offers:my_offers' %}" class="th-sb-link {% if ns == 'offers' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-hand-thumbs-up-fill"></i></span>
-            <span class="th-sb-text">My Help Offers</span>
-        </a>
-
-        <div class="th-sidebar-section-label mt-2">Community Impact</div>
-
-        <a href="{% url 'appreciation:my_impact' %}" class="th-sb-link {% if un == 'my_impact' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-award-fill"></i></span>
-            <span class="th-sb-text">Community Impact</span>
-        </a>
-        <a href="{% url 'appreciation:impact_wall' %}" class="th-sb-link {% if un == 'impact_wall' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-stars"></i></span>
-            <span class="th-sb-text">Impact Wall</span>
-        </a>
         <a href="{% url 'accounts:helpers_directory' %}" class="th-sb-link {% if un == 'helpers_directory' %}active{% endif %}">
             <span class="th-sb-icon"><i class="bi bi-people-fill"></i></span>
             <span class="th-sb-text">Find Helpers</span>
         </a>
-        <a href="{% url 'reviews:hub' %}" class="th-sb-link {% if ns == 'reviews' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-star-fill"></i></span>
-            <span class="th-sb-text">Reviews &amp; Ratings</span>
+        <a href="{% url 'appreciation:my_impact' %}" class="th-sb-link {% if ns == 'appreciation' or ns == 'reviews' %}active{% endif %}">
+            <span class="th-sb-icon"><i class="bi bi-award-fill"></i></span>
+            <span class="th-sb-text">My Impact &amp; Reviews</span>
         </a>
-
-        <div class="th-sidebar-section-label mt-2">Safety &amp; Settings</div>
-
-        <a href="{% url 'safety:centre' %}" class="th-sb-link {% if ns == 'safety' and un == 'centre' %}active{% endif %}">
+        <a href="{% url 'safety:centre' %}" class="th-sb-link {% if ns == 'safety' or un == 'profile_edit' or un == 'contact' %}active{% endif %}">
             <span class="th-sb-icon th-sb-icon-safe"><i class="bi bi-shield-check"></i></span>
-            <span class="th-sb-text">Safety Centre</span>
-        </a>
-        <a href="{% url 'safety:emergency' %}" class="th-sb-link {% if un == 'emergency' %}active{% endif %}">
-            <span class="th-sb-icon th-sb-icon-warn"><i class="bi bi-telephone-fill"></i></span>
-            <span class="th-sb-text">Emergency Numbers</span>
-        </a>
-        <a href="{% url 'safety:blocked_users' %}" class="th-sb-link {% if un == 'blocked_users' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-slash-circle"></i></span>
-            <span class="th-sb-text">Blocked Users</span>
-        </a>
-        <a href="{% url 'accounts:profile_edit' %}" class="th-sb-link {% if un == 'profile_edit' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-sliders"></i></span>
-            <span class="th-sb-text">Settings &amp; Edit Profile</span>
-        </a>
-        <a href="{% url 'core:contact' %}" class="th-sb-link {% if un == 'contact' %}active{% endif %}">
-            <span class="th-sb-icon"><i class="bi bi-headset"></i></span>
-            <span class="th-sb-text">Contact &amp; Support</span>
+            <span class="th-sb-text">Safety &amp; Settings</span>
         </a>
 
         {% if user.is_staff %}

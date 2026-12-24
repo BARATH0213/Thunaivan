@@ -57,6 +57,7 @@ urlpatterns = [
     path('profile/edit/', views.profile_edit_view, name='profile_edit'),
     path('nearby-settings/', views.nearby_settings_view, name='nearby_settings'),
     path('nearby-settings/clear-location/', views.nearby_clear_location_view, name='nearby_clear_location'),
+    path('toggle-live/', views.toggle_live_availability_view, name='toggle_live'),
     path('helpers/', views.helpers_directory_view, name='helpers_directory'),
     path('users/<str:username>/', views.public_profile_view, name='public_profile'),
 ]

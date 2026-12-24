@@ -35,6 +35,7 @@ class HelpRequestForm(forms.ModelForm):
             'service_type',
             'country',
             'location',
+            'community_chapter',
             'preferred_language',
             'urgency_level',
             'attachment',
@@ -147,6 +148,8 @@ class NearbyHelpRequestForm(forms.ModelForm):
             'service_type',
             'title',
             'description',
+            'landmark_note',
+            'community_chapter',
             'urgency_level',
             'latitude',
             'longitude',
@@ -155,6 +158,12 @@ class NearbyHelpRequestForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(
                 attrs={'placeholder': 'e.g., Need quick tech help or local assistance nearby'}
+            ),
+            'landmark_note': forms.TextInput(
+                attrs={'placeholder': 'e.g., Opposite Metro Gate B, Blue Honda Activa (shared only after you accept a helper)'}
+            ),
+            'community_chapter': forms.TextInput(
+                attrs={'placeholder': 'Optional area/campus chapter, e.g., Velachery, Anna University'}
             ),
             'description': forms.Textarea(
                 attrs={

@@ -2,11 +2,11 @@
     <a href="{% url 'core:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
         <i class="bi bi-grid-1x2 fs-5"></i><span>Home</span>
     </a>
-    <a href="{% url 'requests:browse' %}" class="{% if request.resolver_match.url_name == 'browse' %}active{% endif %}">
-        <i class="bi bi-compass fs-5"></i><span>Explore</span>
-    </a>
-    <a href="{% url 'requests:live_help' %}" class="{% if request.resolver_match.url_name == 'live_help' %}active{% endif %}">
+    <a href="{% url 'requests:live_help' %}" class="{% if request.resolver_match.url_name == 'live_help' or 'nearby' in request.resolver_match.url_name|default:'' %}active{% endif %}">
         <i class="bi bi-broadcast fs-5 text-danger"></i><span>Live Help</span>
+    </a>
+    <a href="{% url 'requests:browse' %}" class="{% if request.resolver_match.url_name == 'browse' or request.resolver_match.url_name == 'offer_help' %}active{% endif %}">
+        <i class="bi bi-compass fs-5"></i><span>Online</span>
     </a>
     <a href="{% url 'messaging:inbox' %}" class="{% if request.resolver_match.namespace == 'messaging' %}active{% endif %}">
         <i class="bi bi-chat-dots fs-5"></i><span>Chat</span>

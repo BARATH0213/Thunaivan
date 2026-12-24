@@ -200,6 +200,19 @@ class HelpRequest(models.Model):
     )
     expires_at = models.DateTimeField(null=True, blank=True)
     location_cleared_at = models.DateTimeField(null=True, blank=True)
+    landmark_note = models.CharField(
+        max_length=160,
+        blank=True,
+        help_text='Optional visible landmark near you (shown only to authorized accepted helpers).',
+    )
+    arrival_pin = models.CharField(max_length=6, blank=True)
+    arrival_pin_verified = models.BooleanField(default=False)
+    allow_online_fallback = models.BooleanField(default=False)
+    community_chapter = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text='Optional neighborhood, college, or local chapter.',
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -216,11 +229,20 @@ class HelpRequest(models.Model):
 
     @property
     def is_accepting_offers(self):
-        return (
-            self.is_active
-            and not self.is_nearby_request
-            and self.status in (self.STATUS_OPEN, self.STATUS_OFFERS_RECEIVED)
-        )
+        if not self.is_active:
+            return False
+        if self.is_nearby_request:
+            return (
+                self.allow_online_fallback
+                and self.accepted_helper_id is None
+                and self.status
+                in (
+                    self.STATUS_OPEN,
+                    self.STATUS_HELPERS_NOTIFIED,
+                    self.STATUS_OFFERS_RECEIVED,
+                )
+            )
+        return self.status in (self.STATUS_OPEN, self.STATUS_OFFERS_RECEIVED)
 
     @property
     def is_accepting_nearby_helper(self):
@@ -330,6 +352,8 @@ class HelpRequest(models.Model):
         self.helper_current_lat = None
         self.helper_current_lng = None
         self.helper_location_updated_at = None
+        self.landmark_note = ''
+        self.arrival_pin = ''
         if commit:
             self.save(
                 update_fields=[
@@ -341,6 +365,8 @@ class HelpRequest(models.Model):
                     'helper_current_lat',
                     'helper_current_lng',
                     'helper_location_updated_at',
+                    'landmark_note',
+                    'arrival_pin',
                     'updated_at',
                 ]
             )

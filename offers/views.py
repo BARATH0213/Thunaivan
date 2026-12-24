@@ -148,7 +148,22 @@ def accept_offer_view(request, offer_id):
         other_pending.update(status=HelpOffer.STATUS_REJECTED)
 
         help_request.status = HelpRequest.STATUS_HELPER_SELECTED
-        help_request.save(update_fields=['status', 'updated_at'])
+        update_req_fields = ['status', 'updated_at']
+        if help_request.is_nearby_request and help_request.location_sharing_active:
+            help_request.clear_location_data(commit=False)
+            update_req_fields.extend([
+                'latitude',
+                'longitude',
+                'location_sharing_active',
+                'location_cleared_at',
+                'helper_tracking_active',
+                'helper_current_lat',
+                'helper_current_lng',
+                'helper_location_updated_at',
+                'landmark_note',
+                'arrival_pin',
+            ])
+        help_request.save(update_fields=update_req_fields)
 
         connection = HelpConnection.objects.create(
             help_request=help_request,

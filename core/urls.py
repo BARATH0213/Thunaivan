@@ -17,6 +17,7 @@ urlpatterns = [
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('report/', views.report_content_view, name='report'),
     path('uat-gate/', views.uat_gate_view, name='uat_gate'),
+    path('set-language/', views.set_language_view, name='set_language'),
     # Official Admin Portal (/admin-portal/)
     path('admin-portal/', views.admin_dashboard_view, name='admin_dashboard'),
     path('admin-portal/users/', views.admin_users_view, name='admin_users'),

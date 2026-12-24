@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -5,11 +7,13 @@ from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Avg, Count, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from appreciation.services import get_user_impact_summary
+from core.media_service import upload_image_if_configured
 from notifications.utils import create_notification
 from .email_otp_utils import (
     EmailDeliveryError,
@@ -207,7 +211,11 @@ def register_complete_view(request):
                 profile.skills = form.cleaned_data.get('skills', '').strip()
                 profile.interests = form.cleaned_data.get('interests', '').strip()
                 if form.cleaned_data.get('profile_photo'):
-                    profile.profile_photo = form.cleaned_data['profile_photo']
+                    photo_file = form.cleaned_data['profile_photo']
+                    profile.profile_photo = photo_file
+                    cloud_url = upload_image_if_configured(photo_file)
+                    if cloud_url:
+                        profile.external_photo_url = cloud_url
                 profile.save()
 
                 create_notification(
@@ -282,7 +290,12 @@ def profile_edit_view(request):
         )
         if user_form.is_valid() and profile_form.is_valid():
             user_form.save()
-            profile_form.save()
+            updated_profile = profile_form.save(commit=False)
+            if 'profile_photo' in request.FILES:
+                cloud_url = upload_image_if_configured(request.FILES['profile_photo'])
+                if cloud_url:
+                    updated_profile.external_photo_url = cloud_url
+            updated_profile.save()
             messages.success(request, 'Your profile has been updated.')
             return redirect('accounts:profile')
     else:
@@ -342,6 +355,7 @@ def public_profile_view(request, username):
 def helpers_directory_view(request):
     skill_query = request.GET.get('skill', '').strip()
     country_query = request.GET.get('country', '').strip()
+    chapter_query = request.GET.get('chapter', '').strip()
     search_query = request.GET.get('q', '').strip()
 
     profiles = (
@@ -351,13 +365,15 @@ def helpers_directory_view(request):
             avg_rating=Avg('user__reviews_received__rating'),
             review_total=Count('user__reviews_received', distinct=True),
         )
-        .order_by('-avg_rating', '-review_total', '-created_at')
+        .order_by('-is_available_for_nearby_help', '-avg_rating', '-review_total', '-created_at')
     )
 
     if skill_query:
         profiles = profiles.filter(skills__icontains=skill_query)
     if country_query:
         profiles = profiles.filter(country__icontains=country_query)
+    if chapter_query:
+        profiles = profiles.filter(community_chapter__icontains=chapter_query)
     if search_query:
         profiles = profiles.filter(
             Q(user__username__icontains=search_query)
@@ -367,6 +383,7 @@ def helpers_directory_view(request):
             | Q(interests__icontains=search_query)
             | Q(bio__icontains=search_query)
             | Q(languages__icontains=search_query)
+            | Q(community_chapter__icontains=search_query)
         )
 
     countries = (
@@ -375,6 +392,13 @@ def helpers_directory_view(request):
         .values_list('country', flat=True)
         .distinct()
         .order_by('country')
+    )
+    chapters = (
+        Profile.objects.filter(user__is_active=True)
+        .exclude(community_chapter='')
+        .values_list('community_chapter', flat=True)
+        .distinct()
+        .order_by('community_chapter')
     )
 
     paginator = Paginator(profiles, 12)
@@ -387,8 +411,10 @@ def helpers_directory_view(request):
             'page_obj': page_obj,
             'skill_query': skill_query,
             'country_query': country_query,
+            'chapter_query': chapter_query,
             'search_query': search_query,
             'countries': countries,
+            'chapters': chapters,
         },
     )
 
@@ -454,3 +480,54 @@ def nearby_clear_location_view(request):
         'Your saved helper location has been deleted and Nearby Help availability is now disabled.',
     )
     return redirect('accounts:nearby_settings')
+
+
+@login_required
+@require_POST
+def toggle_live_availability_view(request):
+    """1-tap 'Go Live for 4 Hours' / 'Stop Live Mode' availability toggle for helpers."""
+    profile = request.user.profile
+    action = (request.POST.get('action') or 'go_live').strip().lower()
+    if action == 'stop':
+        profile.nearby_status = Profile.NEARBY_STATUS_OFFLINE
+        profile.nearby_live_until = None
+        profile.save(update_fields=['nearby_status', 'nearby_live_until', 'updated_at'])
+        messages.info(request, 'Live Nearby Helper mode paused.')
+    else:
+        profile.is_available_to_help = True
+        profile.is_available_for_nearby_help = True
+        profile.nearby_status = Profile.NEARBY_STATUS_ONLINE
+        profile.nearby_live_until = timezone.now() + timedelta(hours=4)
+        profile.save(
+            update_fields=[
+                'is_available_to_help',
+                'is_available_for_nearby_help',
+                'nearby_status',
+                'nearby_live_until',
+                'updated_at',
+            ]
+        )
+        messages.success(
+            request,
+            'You are now LIVE for Nearby Help for the next 4 hours!',
+        )
+
+    if (
+        request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        or 'application/json' in (request.headers.get('Accept') or '')
+    ):
+        return JsonResponse(
+            {
+                'ok': True,
+                'is_live': profile.is_live_temporarily,
+                'nearby_status': profile.nearby_status,
+                'live_until': profile.nearby_live_until.isoformat()
+                if profile.nearby_live_until
+                else None,
+            }
+        )
+
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or '/dashboard/'
+    if not str(next_url).startswith('/'):
+        next_url = '/dashboard/'
+    return redirect(next_url)

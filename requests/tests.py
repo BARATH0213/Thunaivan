@@ -736,3 +736,92 @@ class LiveArrivalTrackingTests(TestCase):
         )
         self.assertFalse(resp_stop.json()['tracking_active'])
         self.assertIsNone(resp_stop.json()['helper_lat'])
+
+
+class ProductEnhancementsFlowTests(TestCase):
+    def setUp(self):
+        self.category = HelpCategory.objects.first()
+        self.seeker = User.objects.create_user(
+            username='pin_seeker', email='ps@example.com', password='StrongPassword123!'
+        )
+        self.helper = User.objects.create_user(
+            username='pin_helper', email='ph@example.com', password='StrongPassword123!'
+        )
+        self.online_helper = User.objects.create_user(
+            username='online_helper', email='oh@example.com', password='StrongPassword123!'
+        )
+        hp = self.helper.profile
+        hp.is_available_for_nearby_help = True
+        hp.nearby_status = Profile.NEARBY_STATUS_ONLINE
+        hp.service_radius_km = 10
+        hp.latitude = Decimal('13.090000')
+        hp.longitude = Decimal('80.270700')
+        hp.save()
+
+    def test_landmark_arrival_pin_whatsapp_and_online_fallback(self):
+        # 1. Create nearby request with landmark_note & community_chapter
+        self.client.force_login(self.seeker)
+        resp = self.client.post(
+            reverse('requests:request_nearby'),
+            {
+                'category': self.category.pk,
+                'service_type': HelpRequest.SERVICE_FREE,
+                'title': 'Quick scooter check near Velachery metro',
+                'description': 'Scooter battery dropped near the metro exit and need jump start guidance.',
+                'landmark_note': 'Opposite Metro Gate B in blue shirt',
+                'community_chapter': 'Velachery Chapter',
+                'urgency_level': HelpRequest.URGENCY_HIGH,
+                'latitude': '13.082700',
+                'longitude': '80.270700',
+                'location_consent_given': True,
+            },
+        )
+        req = HelpRequest.objects.get(title='Quick scooter check near Velachery metro')
+        self.assertRedirects(resp, reverse('requests:detail', args=[req.pk]))
+        self.assertEqual(req.landmark_note, 'Opposite Metro Gate B in blue shirt')
+        self.assertEqual(req.community_chapter, 'Velachery Chapter')
+
+        # 2. Detail page has coordinate-free WhatsApp share URL
+        detail = self.client.get(reverse('requests:detail', args=[req.pk]))
+        self.assertContains(detail, 'https://wa.me/?text=')
+        self.assertNotContains(detail, 'https://wa.me/?text=13.082700')
+
+        # 3. Enable online fallback -> visible on Explore Help without exposing GPS
+        online_resp = self.client.post(reverse('requests:nearby_enable_online', args=[req.pk]))
+        self.assertRedirects(online_resp, reverse('requests:detail', args=[req.pk]))
+        req.refresh_from_db()
+        self.assertTrue(req.allow_online_fallback)
+
+        self.client.force_login(self.online_helper)
+        browse_resp = self.client.get(reverse('requests:browse'))
+        self.assertContains(browse_resp, req.title)
+
+        # Online helper cannot see exact GPS or landmark before selection
+        online_detail = self.client.get(reverse('requests:detail', args=[req.pk]))
+        self.assertNotContains(online_detail, 'Opposite Metro Gate B in blue shirt')
+        self.assertNotContains(online_detail, '13.082700')
+
+        # 4. Accepted nearby helper generates 4-digit PIN; only helper can verify it
+        self.client.force_login(self.helper)
+        self.client.post(reverse('requests:nearby_accept', args=[req.pk]))
+        req.refresh_from_db()
+        self.assertEqual(len(req.arrival_pin), 4)
+        self.assertFalse(req.arrival_pin_verified)
+
+        # Wrong PIN rejected
+        self.client.post(reverse('requests:nearby_verify_pin', args=[req.pk]), {'pin': '9999' if req.arrival_pin != '9999' else '0000'})
+        req.refresh_from_db()
+        self.assertFalse(req.arrival_pin_verified)
+
+        # Non-authorized user gets 403
+        self.client.force_login(self.online_helper)
+        forb = self.client.post(reverse('requests:nearby_verify_pin', args=[req.pk]), {'pin': req.arrival_pin})
+        self.assertEqual(forb.status_code, 403)
+
+        # Correct PIN by accepted helper verifies arrival & transitions to in_progress
+        self.client.force_login(self.helper)
+        self.client.post(reverse('requests:nearby_verify_pin', args=[req.pk]), {'pin': req.arrival_pin})
+        req.refresh_from_db()
+        self.assertTrue(req.arrival_pin_verified)
+        self.assertEqual(req.arrival_stage, HelpRequest.ARRIVAL_ARRIVED)
+        self.assertEqual(req.status, HelpRequest.STATUS_IN_PROGRESS)

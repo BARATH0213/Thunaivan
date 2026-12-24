@@ -8,7 +8,11 @@ from django.contrib import admin
 from django.urls import include, path
 from django.http import HttpResponse
 
+from core.views import service_worker_view
+
 urlpatterns = [
+    path('healthz/', lambda request: HttpResponse('ok', content_type='text/plain'), name='healthz'),
+    path('sw.js', service_worker_view, name='service_worker'),
     path('django-admin/', admin.site.urls),
     path('', include('core.urls')),
     path('accounts/', include('accounts.urls')),

@@ -221,3 +221,51 @@ class EmailOTPAndAdminNotificationTests(TestCase):
         resp = self.client.get(reverse('core:admin_notifications'))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'New User Registered on THUNAIVAN')
+
+    def test_toggle_live_4h_chapter_filter_and_cloudinary_helper(self):
+        from core.media_service import upload_image_if_configured
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        helper = User.objects.create_user(
+            username='velachery_helper', email='vh@example.com', password='StrongPassword123!'
+        )
+        helper.profile.community_chapter = 'Velachery Chapter'
+        helper.profile.save(update_fields=['community_chapter'])
+
+        # 1. 1-Tap Go Live for 4 Hours
+        self.client.force_login(helper)
+        resp = self.client.post(
+            reverse('accounts:toggle_live'),
+            {'action': 'go_live'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data['is_live'])
+        helper.profile.refresh_from_db()
+        self.assertTrue(helper.profile.is_available_for_nearby_help)
+        self.assertTrue(helper.profile.is_live_temporarily)
+
+        # Pause live mode
+        resp_stop = self.client.post(
+            reverse('accounts:toggle_live'),
+            {'action': 'stop'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertFalse(resp_stop.json()['is_live'])
+
+        # 2. Community Chapter filter in Helpers Directory
+        dir_resp = self.client.get(reverse('accounts:helpers_directory'), {'chapter': 'Velachery'})
+        self.assertEqual(dir_resp.status_code, 200)
+        self.assertContains(dir_resp, 'Velachery Chapter')
+
+        # 3. Cloudinary helper falls back cleanly when unconfigured, and external_photo_url works in avatar_url
+        sample_img = SimpleUploadedFile('pic.png', b'\x89PNG\r\n\x1a\n', content_type='image/png')
+        self.assertEqual(upload_image_if_configured(sample_img), '')
+        helper.profile.external_photo_url = 'https://res.cloudinary.com/demo/image/upload/sample.png'
+        helper.profile.save(update_fields=['external_photo_url'])
+        self.assertTrue(helper.profile.has_photo)
+        self.assertEqual(
+            helper.profile.avatar_url,
+            'https://res.cloudinary.com/demo/image/upload/sample.png',
+        )

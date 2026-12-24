@@ -35,6 +35,14 @@ services:
         sync: false
       - key: UAT_ACCESS_GATE_ENABLED
         value: "False"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
 
   # 2. UAT Staging Deployment: Isolated UAT Portal & Database
   - type: web

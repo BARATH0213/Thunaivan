@@ -8,4 +8,6 @@ urlpatterns = [
     path('', views.notifications_list_view, name='list'),
     path('<int:pk>/read/', views.mark_notification_read_view, name='mark_read'),
     path('mark-all-read/', views.mark_all_read_view, name='mark_all_read'),
+    path('push/subscribe/', views.push_subscribe_view, name='push_subscribe'),
+    path('unread-json/', views.unread_notifications_json_view, name='unread_json'),
 ]

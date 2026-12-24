@@ -114,7 +114,29 @@
                     </div>
 
                     <!-- Step 2: Request Details -->
-                    <h2 class="h5 fw-bold mb-3">2. Describe What You Need Help With</h2>
+                    <h2 class="h5 fw-bold mb-2">2. Describe What You Need Help With</h2>
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <div class="small fw-semibold text-dark mb-2">
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Live Help Presets (1-Tap Auto-Fill)
+                        </div>
+                        <div class="th-preset-chips">
+                            <button type="button" class="btn btn-sm th-preset-chip" data-preset-cat="Daily Life Assistance" data-preset-urgency="high" data-preset-title="Need urgent bike/tyre assistance near my location" data-preset-desc="My vehicle/bike stopped nearby and I need quick assistance or help finding the nearest repair shop.">
+                                <i class="bi bi-bicycle me-1"></i>Bike / Vehicle Help
+                            </button>
+                            <button type="button" class="btn btn-sm th-preset-chip" data-preset-cat="Programming and Technology" data-preset-urgency="medium" data-preset-title="Need quick laptop, phone or Wi-Fi tech troubleshooting" data-preset-desc="Looking for someone nearby to help fix an urgent laptop, phone, or internet setup issue.">
+                                <i class="bi bi-laptop me-1"></i>Tech / Wi-Fi Stuck
+                            </button>
+                            <button type="button" class="btn btn-sm th-preset-chip" data-preset-cat="Daily Life Assistance" data-preset-urgency="high" data-preset-title="Need quick medicine / grocery pickup support nearby" data-preset-desc="Unable to step out right now and looking for a trusted community helper nearby for a quick pickup.">
+                                <i class="bi bi-bag-plus me-1"></i>Errand / Medicine Pickup
+                            </button>
+                            <button type="button" class="btn btn-sm th-preset-chip" data-preset-cat="Education" data-preset-urgency="medium" data-preset-title="Need quick in-person study or exam guidance" data-preset-desc="Looking for a student mentor or tutor nearby for quick topic clarification or notes review.">
+                                <i class="bi bi-book me-1"></i>Study / Exam Help
+                            </button>
+                            <button type="button" class="btn btn-sm th-preset-chip" data-preset-cat="General Knowledge" data-preset-urgency="medium" data-preset-title="Senior citizen assistance or form / guidance help" data-preset-desc="Looking for patient local assistance for a senior citizen or help navigating a form/service.">
+                                <i class="bi bi-heart-pulse me-1"></i>Senior / Form Help
+                            </button>
+                        </div>
+                    </div>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label fw-semibold" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
@@ -147,6 +169,20 @@
                         <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
                         {{ form.description }}
                         {% if form.description.errors %}<div class="text-danger small">{{ form.description.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold" for="{{ form.landmark_note.id_for_label }}">{{ form.landmark_note.label }} <span class="text-muted fw-normal">(Optional)</span></label>
+                            {{ form.landmark_note }}
+                            <div class="form-text small">Shown only to the helper you select so they can spot you easily.</div>
+                            {% if form.landmark_note.errors %}<div class="text-danger small">{{ form.landmark_note.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold" for="{{ form.community_chapter.id_for_label }}">{{ form.community_chapter.label }} <span class="text-muted fw-normal">(Optional)</span></label>
+                            {{ form.community_chapter }}
+                            {% if form.community_chapter.errors %}<div class="text-danger small">{{ form.community_chapter.errors|striptags }}</div>{% endif %}
+                        </div>
                     </div>
 
                     <div class="form-check mt-4">

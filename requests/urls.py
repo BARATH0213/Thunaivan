@@ -24,6 +24,8 @@ urlpatterns = [
     path('nearby/<int:pk>/stop-sharing/', nearby_views.nearby_stop_sharing_view, name='nearby_stop_sharing'),
     path('nearby/<int:pk>/tracking/status/', nearby_views.nearby_tracking_status_view, name='nearby_tracking_status'),
     path('nearby/<int:pk>/tracking/update/', nearby_views.nearby_tracking_update_view, name='nearby_tracking_update'),
+    path('nearby/<int:pk>/verify-pin/', nearby_views.nearby_verify_pin_view, name='nearby_verify_pin'),
+    path('nearby/<int:pk>/enable-online/', nearby_views.nearby_switch_to_online_view, name='nearby_enable_online'),
     # Individual Request Routes
     path('<int:pk>/', views.request_detail_view, name='detail'),
     path('<int:pk>/edit/', views.request_edit_view, name='edit'),

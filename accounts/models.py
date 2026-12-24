@@ -99,6 +99,13 @@ class Profile(models.Model):
         default=True,
         help_text='Show your Community Impact achievements, badges, and contribution counts on your public profile.',
     )
+    nearby_live_until = models.DateTimeField(null=True, blank=True)
+    external_photo_url = models.URLField(max_length=500, blank=True)
+    community_chapter = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text='Optional neighborhood, campus, or local chapter (e.g. Velachery, Anna University).',
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -131,12 +138,34 @@ class Profile(models.Model):
 
     @property
     def has_photo(self):
+        if self.external_photo_url:
+            return True
         if not self.profile_photo:
             return False
         try:
             return self.profile_photo.storage.exists(self.profile_photo.name)
         except Exception:
             return False
+
+    @property
+    def avatar_url(self):
+        if self.external_photo_url:
+            return self.external_photo_url
+        if self.profile_photo:
+            try:
+                if self.profile_photo.storage.exists(self.profile_photo.name):
+                    return self.profile_photo.url
+            except Exception:
+                return ''
+        return ''
+
+    @property
+    def is_live_temporarily(self):
+        return bool(
+            self.is_available_for_nearby_help
+            and self.nearby_live_until
+            and self.nearby_live_until > timezone.now()
+        )
 
     def skills_list(self):
         if not self.skills:

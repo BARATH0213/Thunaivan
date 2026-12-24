@@ -1590,3 +1590,53 @@ html.th-portal-mode-user .th-portal-transition {
     background: linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #f5f3ff 100%);
     border: 1px solid rgba(245, 158, 11, 0.35);
 }
+
+/* ---------- Language Switcher, Quick Presets & Safe Arrival PIN ---------- */
+.th-lang-switcher {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.th-lang-switcher .btn-xs {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    line-height: 1.25;
+}
+
+.th-preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.th-preset-chip {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--th-text);
+    border-radius: 999px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+
+.th-preset-chip:hover,
+.th-preset-chip.active {
+    background: var(--th-primary);
+    color: #ffffff;
+    border-color: var(--th-primary);
+}
+
+.th-arrival-pin-box {
+    background: #f8fafc;
+    border: 1px dashed rgba(39, 27, 102, 0.35);
+    border-radius: 12px;
+}
+
+.th-arrival-pin-digits {
+    letter-spacing: 0.3em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

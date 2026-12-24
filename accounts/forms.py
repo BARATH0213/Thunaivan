@@ -237,6 +237,7 @@ class ProfileUpdateForm(forms.ModelForm):
             'profile_photo',
             'country',
             'location',
+            'community_chapter',
             'languages',
             'skills',
             'interests',
@@ -246,6 +247,9 @@ class ProfileUpdateForm(forms.ModelForm):
         ]
         widgets = {
             'bio': forms.Textarea(attrs={'rows': 4}),
+            'community_chapter': forms.TextInput(
+                attrs={'placeholder': 'e.g., Velachery, Anna University, Tambaram'}
+            ),
         }
 
     def __init__(self, *args, **kwargs):

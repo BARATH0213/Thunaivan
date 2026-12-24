@@ -11,14 +11,20 @@
 
     <form method="get" class="th-card p-3 mb-4">
         <div class="row g-2">
-            <div class="col-md-4">
-                <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search name, skills, languages, bio...">
+            <div class="col-md-3">
+                <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search name, skills, bio...">
+            </div>
+            <div class="col-md-2">
+                <input type="text" name="skill" value="{{ skill_query }}" class="form-control" placeholder="Skill (e.g., Python)">
             </div>
             <div class="col-md-3">
-                <input type="text" name="skill" value="{{ skill_query }}" class="form-control" placeholder="Filter by skill (e.g., Python)">
+                <input type="text" name="chapter" value="{{ chapter_query }}" list="chapterOptions" class="form-control" placeholder="Area / Chapter (e.g., Velachery)">
+                <datalist id="chapterOptions">
+                    {% for ch in chapters %}<option value="{{ ch }}">{% endfor %}
+                </datalist>
             </div>
-            <div class="col-md-3">
-                <input type="text" name="country" value="{{ country_query }}" list="countryOptions" class="form-control" placeholder="Filter by country">
+            <div class="col-md-2">
+                <input type="text" name="country" value="{{ country_query }}" list="countryOptions" class="form-control" placeholder="Country">
                 <datalist id="countryOptions">
                     {% for c in countries %}<option value="{{ c }}">{% endfor %}
                 </datalist>
@@ -43,6 +49,7 @@
                             </h6>
                             <small class="text-muted">
                                 {% if prof.country %}<i class="bi bi-globe2 me-1"></i>{{ prof.country }}{% else %}Global Member{% endif %}
+                                {% if prof.community_chapter %} &bull; <span class="text-primary fw-semibold">{{ prof.community_chapter }}</span>{% endif %}
                             </small>
                         </div>
                     </div>

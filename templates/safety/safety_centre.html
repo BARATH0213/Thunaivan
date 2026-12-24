@@ -15,8 +15,13 @@
                 <p class="text-muted mb-0">Manage verified local emergency helplines, trusted contacts, safety check-ins, blocked accounts, location privacy, and reports.</p>
             </div>
             <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
-                <a href="{% url 'safety:emergency' %}" class="btn btn-danger"><i class="bi bi-telephone-fill me-1"></i>Emergency Assistance</a>
-                <a href="{% url 'safety:my_reports' %}" class="btn btn-th-outline">My Reports</a>
+                <a href="{% url 'safety:emergency' %}" class="btn btn-danger btn-sm"><i class="bi bi-telephone-fill me-1"></i>Emergency Numbers</a>
+                <a href="{% url 'safety:blocked_users' %}" class="btn btn-th-outline btn-sm">Blocked Users</a>
+                <a href="{% url 'safety:my_reports' %}" class="btn btn-th-outline btn-sm">My Reports</a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'accounts:profile_edit' %}" class="btn btn-th-outline btn-sm">Edit Profile</a>
+                {% endif %}
+                <a href="{% url 'core:contact' %}" class="btn btn-th-outline btn-sm">Support</a>
             </div>
         </div>
     </div>

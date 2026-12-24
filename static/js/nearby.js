@@ -569,6 +569,25 @@
                     });
             }
 
+            let watchId = null;
+            let lastPostAt = 0;
+            let wakeLockSentinel = null;
+
+            async function requestScreenWakeLock() {
+                try {
+                    if ('wakeLock' in navigator && !wakeLockSentinel) {
+                        wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    }
+                } catch (e) {}
+            }
+
+            function releaseScreenWakeLock() {
+                if (wakeLockSentinel) {
+                    try { wakeLockSentinel.release(); } catch (e) {}
+                    wakeLockSentinel = null;
+                }
+            }
+
             if (startBtn) {
                 startBtn.addEventListener('click', function () {
                     if (!navigator.geolocation) {
@@ -576,6 +595,7 @@
                         return;
                     }
                     if (feedbackEl) feedbackEl.textContent = 'Starting live GPS sharing...';
+                    requestScreenWakeLock();
                     watchId = navigator.geolocation.watchPosition(
                         function (pos) {
                             const now = Date.now();
@@ -602,6 +622,7 @@
                         navigator.geolocation.clearWatch(watchId);
                         watchId = null;
                     }
+                    releaseScreenWakeLock();
                     sendTrackingUpdate({ action: 'stop' });
                 });
             }
@@ -639,9 +660,39 @@
         initLiveArrivalTracker: initLiveArrivalTracker
     };
 
+    function initQuickPresets() {
+        const chips = document.querySelectorAll('.th-preset-chip');
+        if (!chips.length) return;
+        const titleInput = document.getElementById('id_title');
+        const descInput = document.getElementById('id_description');
+        const catSelect = document.getElementById('id_category');
+        const urgencySelect = document.getElementById('id_urgency_level');
+
+        chips.forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                chips.forEach(function (c) { c.classList.remove('active'); });
+                chip.classList.add('active');
+                if (titleInput) titleInput.value = chip.getAttribute('data-preset-title') || '';
+                if (descInput) descInput.value = chip.getAttribute('data-preset-desc') || '';
+                const urg = chip.getAttribute('data-preset-urgency');
+                if (urgencySelect && urg) urgencySelect.value = urg;
+                const targetCat = (chip.getAttribute('data-preset-cat') || '').toLowerCase();
+                if (catSelect && targetCat) {
+                    for (let i = 0; i < catSelect.options.length; i += 1) {
+                        if ((catSelect.options[i].text || '').toLowerCase().indexOf(targetCat) !== -1) {
+                            catSelect.selectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initReadOnlyLocationMap();
         initLiveArrivalTracker();
         initExpansionCountdowns();
+        initQuickPresets();
     });
 })();

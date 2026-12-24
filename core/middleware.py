@@ -16,6 +16,9 @@ class UATProtectionMiddleware:
         if getattr(settings, 'UAT_ACCESS_GATE_ENABLED', False):
             path = request.path
             exempt_prefixes = (
+                '/healthz/',
+                '/sw.js',
+                '/set-language/',
                 '/static/',
                 '/media/',
                 '/uat-gate/',

@@ -215,6 +215,32 @@
                                 </div>
                             {% endif %}
                         {% endif %}
+
+                        {% if not help_request.accepted_helper and help_request.status not in 'completed,cancelled,expired' %}
+                        <div class="border-top mt-3 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="small text-muted">
+                                <i class="bi bi-people-fill text-primary me-1"></i>
+                                Want faster help? Share with friends or open to online helpers worldwide (GPS stays private).
+                            </span>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ whatsapp_share_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-whatsapp me-1"></i>Share on WhatsApp
+                                </a>
+                                {% if help_request.allow_online_fallback %}
+                                    <span class="badge bg-info-subtle text-dark border d-inline-flex align-items-center px-3">
+                                        <i class="bi bi-globe2 me-1"></i>Open to Online Helpers
+                                    </span>
+                                {% else %}
+                                    <form method="post" action="{% url 'requests:nearby_enable_online' help_request.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-th-outline">
+                                            <i class="bi bi-globe2 me-1"></i>Allow Online Helpers Worldwide
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
                 {% endif %}
 
@@ -290,6 +316,47 @@
                             </div>
 
                             <div id="live-tracking-map" class="mb-3"></div>
+
+                            {% if help_request.landmark_note %}
+                            <div class="alert alert-light border small py-2 px-3 mb-3">
+                                <i class="bi bi-signpost-2 text-primary me-1"></i>
+                                <strong>Visible Landmark:</strong> {{ help_request.landmark_note }}
+                            </div>
+                            {% endif %}
+
+                            <!-- 4-Digit Safe Arrival Verification PIN -->
+                            {% if help_request.arrival_pin %}
+                            <div class="th-arrival-pin-box p-3 mb-3">
+                                {% if help_request.arrival_pin_verified %}
+                                    <div class="d-flex align-items-center gap-2 text-success fw-semibold small">
+                                        <i class="bi bi-shield-fill-check fs-5"></i>
+                                        <span>Safe Arrival PIN Verified! Helper &amp; requester met safely in person.</span>
+                                    </div>
+                                {% elif is_owner %}
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <div class="fw-bold small text-dark"><i class="bi bi-key-fill text-primary me-1"></i>Your 4-Digit Safe Arrival Verification PIN</div>
+                                            <div class="small text-muted">Share this PIN verbally with {{ help_request.accepted_helper.profile.display_name }} only when you meet in person.</div>
+                                        </div>
+                                        <span class="badge bg-primary fs-4 px-3 py-2 th-arrival-pin-digits">{{ help_request.arrival_pin }}</span>
+                                    </div>
+                                {% elif is_authorized_helper %}
+                                    <form method="post" action="{% url 'requests:nearby_verify_pin' help_request.pk %}" class="row g-2 align-items-center">
+                                        {% csrf_token %}
+                                        <div class="col-md">
+                                            <div class="fw-bold small text-dark"><i class="bi bi-key-fill text-primary me-1"></i>Enter Seeker's 4-Digit Arrival PIN</div>
+                                            <div class="small text-muted">Ask the requester for their 4-digit PIN when you reach them to confirm safe arrival.</div>
+                                        </div>
+                                        <div class="col-auto">
+                                            <input type="text" name="pin" maxlength="6" inputmode="numeric" pattern="[0-9]{4}" required class="form-control form-control-sm text-center fw-bold th-arrival-pin-digits" style="width:110px;" placeholder="4-digit PIN" aria-label="4-digit arrival PIN">
+                                        </div>
+                                        <div class="col-auto">
+                                            <button type="submit" class="btn btn-sm btn-th-primary">Verify PIN</button>
+                                        </div>
+                                    </form>
+                                {% endif %}
+                            </div>
+                            {% endif %}
 
                             {% if is_authorized_helper %}
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
@@ -485,6 +552,46 @@
                             </div>
                         {% endif %}
                     </div>
+                {% endif %}
+
+                {% if help_request.allow_online_fallback and not help_request.accepted_helper %}
+                    {% if is_owner %}
+                        <div class="th-card p-4 mt-4">
+                            <h2 class="h5 fw-bold mb-3"><i class="bi bi-globe2 text-primary me-2"></i>Online Helper Offers Received ({{ offers.count|default:0 }})</h2>
+                            {% for offer in offers %}
+                                <div class="border rounded-3 p-3 mb-2">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                        <a href="{% url 'accounts:public_profile' offer.helper.username %}" class="fw-bold text-decoration-none">{{ offer.helper.profile.display_name }}</a>
+                                        <span class="badge bg-light text-dark border">{{ offer.get_status_display }}</span>
+                                    </div>
+                                    <p class="small mb-2">{{ offer.message }}</p>
+                                    {% if offer.status == 'pending' and help_request.is_accepting_offers %}
+                                        <form method="post" action="{% url 'offers:accept' offer.pk %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-success btn-sm" data-confirm="Connect with {{ offer.helper.profile.display_name }} online?">Accept Online Offer</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            {% empty %}
+                                <p class="text-muted small mb-0">No online offers yet. Your request is live in Explore Help (GPS coordinates hidden).</p>
+                            {% endfor %}
+                        </div>
+                    {% elif user.is_authenticated %}
+                        <div class="th-card p-4 mt-4">
+                            {% if user_offer %}
+                                <h2 class="h5 fw-bold mb-2">Your Online Offer: <span class="badge bg-light text-dark border">{{ user_offer.get_status_display }}</span></h2>
+                                <p class="small text-muted mb-0">{{ user_offer.message }}</p>
+                            {% elif offer_form %}
+                                <h2 class="h5 fw-bold mb-2"><i class="bi bi-globe2 text-primary me-2"></i>Offer Online / Remote Help</h2>
+                                <p class="small text-muted mb-3">Exact GPS stays private until connected. Send a clear message explaining how you can assist.</p>
+                                <form method="post" action="{% url 'offers:submit' help_request.pk %}">
+                                    {% csrf_token %}
+                                    <div class="mb-3">{{ offer_form.message }}</div>
+                                    <button type="submit" class="btn btn-th-primary btn-sm">Send Offer to Help</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endif %}
                 {% endif %}
             {% elif is_owner %}
                 <div class="th-card p-4">

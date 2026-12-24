@@ -9,13 +9,23 @@
         {% include 'partials/user_workspace_nav.html' %}
 
         <div>
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
                 <div>
-                    <h1 class="h3 fw-bold mb-1">My Help Requests</h1>
-                    <p class="text-muted mb-0">Track received offers, selected helpers, and request progress.</p>
+                    <h1 class="h3 fw-bold mb-1">My Activity &amp; Help Requests</h1>
+                    <p class="text-muted mb-0">Track your posted requests, submitted offers, live nearby alerts, and reviews in one place.</p>
                 </div>
-                <a href="{% url 'requests:create' %}" class="btn btn-th-accent"><i class="bi bi-plus-circle me-1"></i>New Request</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent btn-sm"><i class="bi bi-broadcast me-1"></i>New Live Help</a>
+                    <a href="{% url 'requests:create' %}" class="btn btn-th-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>New Standard Request</a>
+                </div>
             </div>
+
+            <ul class="nav nav-pills mb-3 gap-2">
+                <li class="nav-item"><a class="nav-link active py-1 px-3 small fw-semibold" href="{% url 'requests:my_requests' %}">My Requests</a></li>
+                <li class="nav-item"><a class="nav-link border py-1 px-3 small fw-semibold bg-white text-dark" href="{% url 'offers:my_offers' %}">My Offers</a></li>
+                <li class="nav-item"><a class="nav-link border py-1 px-3 small fw-semibold bg-white text-dark" href="{% url 'requests:nearby_hub' %}">Live Alerts &amp; Tracking</a></li>
+                <li class="nav-item"><a class="nav-link border py-1 px-3 small fw-semibold bg-white text-dark" href="{% url 'reviews:hub' %}">Reviews &amp; Ratings</a></li>
+            </ul>
 
             <div class="mb-4 d-flex flex-wrap gap-2">
                 <a href="{% url 'requests:my_requests' %}" class="btn btn-sm {% if not status_filter %}btn-th-primary{% else %}btn-th-outline{% endif %}">All</a>

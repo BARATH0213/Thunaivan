@@ -29,8 +29,32 @@
                     <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent btn-lg"><i class="bi bi-broadcast me-2"></i>Start Live Help Request (5 KM)</a>
                     <div class="th-btn-pair">
                         <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-primary"><i class="bi bi-bell-fill me-1"></i>Live Alerts Hub</a>
+                        {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'accounts:toggle_live' %}" class="d-grid">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            {% if user.profile.is_live_temporarily %}
+                                <input type="hidden" name="action" value="stop">
+                                <button type="submit" class="btn btn-success"><i class="bi bi-broadcast me-1"></i>Live 4h Active (Pause)</button>
+                            {% else %}
+                                <input type="hidden" name="action" value="go_live">
+                                <button type="submit" class="btn btn-th-outline"><i class="bi bi-lightning-charge-fill me-1"></i>Go Live for 4 Hours</button>
+                            {% endif %}
+                        </form>
+                        {% else %}
                         <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-th-outline"><i class="bi bi-toggle-on me-1"></i>Go Live as Helper</a>
+                        {% endif %}
                     </div>
+                    {% if user.is_authenticated %}
+                    <div class="d-flex flex-wrap gap-2 justify-content-center mt-1">
+                        <button type="button" class="btn btn-sm btn-outline-primary d-none" data-enable-alerts-btn>
+                            <i class="bi bi-bell-fill me-1"></i>Enable Instant Phone Alerts
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-dark d-none" data-install-pwa-btn>
+                            <i class="bi bi-phone-fill me-1"></i>Install THUNAIVAN App
+                        </button>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

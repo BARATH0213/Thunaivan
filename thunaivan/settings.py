@@ -159,8 +159,18 @@ STORAGES = {
 
 # Media files (Profile photos) & Protected Evidence Storage
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-PRIVATE_EVIDENCE_ROOT = BASE_DIR / 'private_evidence'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media')))
+PRIVATE_EVIDENCE_ROOT = Path(
+    os.environ.get('PRIVATE_EVIDENCE_ROOT', str(BASE_DIR / 'private_evidence'))
+)
+
+# Optional persistent cloud avatar storage (Cloudinary HTTPS free tier)
+CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip()
+CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '').strip()
+CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '').strip()
+
+# Optional Web Push VAPID Public Key for PWA notifications
+VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '').strip()
 
 # Portal Environment ('local', 'uat', or 'production')
 ENVIRONMENT = os.environ.get('ENVIRONMENT', 'local').lower()

@@ -66,16 +66,22 @@
                             {% if form.preferred_language.errors %}<div class="text-danger small mt-1">{{ form.preferred_language.errors|striptags }}</div>{% endif %}
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">{{ form.country.label }}</label>
                             {{ form.country }}
                             {% if form.country.errors %}<div class="text-danger small mt-1">{{ form.country.errors|striptags }}</div>{% endif %}
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
                             {{ form.location }}
                             {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold" for="{{ form.community_chapter.id_for_label }}">Neighborhood / Chapter <span class="text-muted fw-normal">(Optional)</span></label>
+                            {{ form.community_chapter }}
+                            {% if form.community_chapter.errors %}<div class="text-danger small mt-1">{{ form.community_chapter.errors|striptags }}</div>{% endif %}
                         </div>
 
                         <div class="col-12">

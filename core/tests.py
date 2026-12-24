@@ -55,6 +55,7 @@ class ThunaivanPlatformTests(TestCase):
     def test_public_pages_render_and_categories_seeded(self):
         self.assertGreaterEqual(HelpCategory.objects.count(), 9)
         for url_name in [
+            'healthz',
             'core:home',
             'core:about',
             'core:how_it_works',
@@ -461,3 +462,25 @@ class ThreePortalArchitectureTests(TestCase):
             send_welcome_email(self.normal_user)
             self.assertEqual(len(mail.outbox), 1)
             self.assertTrue(mail.outbox[0].subject.startswith('[UAT TEST] '))
+
+    def test_bilingual_tamil_switcher_and_service_worker_route(self):
+        sw_resp = self.client.get('/sw.js')
+        self.assertEqual(sw_resp.status_code, 200)
+        self.assertIn('Service-Worker-Allowed', sw_resp.headers)
+        self.assertContains(sw_resp, 'thunaivan-shell-v1')
+
+        lang_resp = self.client.post(
+            reverse('core:set_language'),
+            {'lang': 'ta', 'next': '/'},
+            follow=True,
+        )
+        self.assertEqual(lang_resp.status_code, 200)
+        self.assertContains(lang_resp, 'நேரடி உதவி')
+
+        # Switch back to English cleanly
+        en_resp = self.client.post(
+            reverse('core:set_language'),
+            {'lang': 'en', 'next': '/'},
+            follow=True,
+        )
+        self.assertContains(en_resp, 'Live Help')

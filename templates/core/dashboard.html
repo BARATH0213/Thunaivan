@@ -11,55 +11,38 @@
         {% include 'partials/user_workspace_nav.html' %}
 
         <div>
-            <!-- Welcome Banner + Live-Help First CTAs -->
-            <div class="th-card p-4 mb-4" style="background:linear-gradient(135deg,#ffffff 0%,#eef2ff 100%);">
-                <div class="row align-items-center g-3">
-                    <div class="col-xl-5">
-                        <span class="badge bg-danger-subtle text-danger border mb-2"><i class="bi bi-broadcast me-1"></i>Live Help Priority Workspace</span>
-                        <h1 class="h3 fw-bold mb-1">{{ greeting }}, {{ user.profile.display_name }}!</h1>
-                        <p class="text-muted mb-0">Start a real-time Live Help request or assist someone nearby with live arrival tracking.</p>
-                    </div>
-                    <div class="col-xl-7">
-                        <div class="th-btn-triple">
-                            <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent"><i class="bi bi-broadcast me-1"></i>Request Live Help</a>
-                            <a href="{% url 'requests:nearby_hub' %}" class="btn btn-th-primary"><i class="bi bi-geo-alt-fill me-1"></i>Live Help Hub{% if incoming_live_alerts_count %} ({{ incoming_live_alerts_count }}){% endif %}</a>
-                            <a href="{% url 'requests:create' %}" class="btn btn-th-outline"><i class="bi bi-plus-circle me-1"></i>Other Help</a>
-                        </div>
-                    </div>
-                </div>
-                <form method="get" action="{% url 'requests:browse' %}" class="mt-3 pt-3 border-top">
-                    <div class="input-group">
-                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                        <input type="search" name="q" class="form-control border-start-0" placeholder="Search standard or community help requests by keyword, skill, or topic...">
-                        <button class="btn btn-th-outline px-4" type="submit">Explore</button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Live Help Priority Strip -->
+            <!-- Zone 1: Live Help First Workspace -->
             <div class="th-card p-4 mb-4 th-live-priority-banner">
-                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
-                    <div>
+                <div class="row align-items-center g-3 mb-3">
+                    <div class="col-xl-6">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="th-live-pulse-dot" aria-hidden="true"></span>
-                            <h2 class="h5 fw-bold mb-0">Live Help &amp; Real-Time Arrival Tracking</h2>
+                            <span class="badge bg-danger-subtle text-danger border">Live Help Workspace</span>
                         </div>
-                        <p class="small text-muted mb-0">
-                            {% if active_live_requests or active_live_tasks %}
-                                You have active live coordination right now—open your live tracker to view approaching helpers or share arrival updates.
-                            {% else %}
-                                Need immediate in-person help? Start a 5 KM &rarr; 7 KM &rarr; 10 KM search or turn on your live helper availability.
-                            {% endif %}
-                        </p>
+                        <h1 class="h3 fw-bold mb-1">{{ greeting }}, {{ user.profile.display_name }}!</h1>
+                        <p class="small text-muted mb-0">Request urgent nearby help, go live as a helper, or track live arrivals.</p>
                     </div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a href="{% url 'requests:live_help' %}" class="btn btn-sm btn-th-primary"><i class="bi bi-broadcast me-1"></i>Open Live Help</a>
-                        <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-sm btn-th-outline"><i class="bi bi-toggle-on me-1"></i>My Live Status</a>
+                    <div class="col-xl-6">
+                        <div class="th-btn-triple">
+                            <a href="{% url 'requests:request_nearby' %}" class="btn btn-th-accent"><i class="bi bi-broadcast me-1"></i>Request Live Help</a>
+                            <a href="{% url 'requests:live_help' %}" class="btn btn-th-primary"><i class="bi bi-geo-alt-fill me-1"></i>Live Hub{% if incoming_live_alerts_count %} ({{ incoming_live_alerts_count }}){% endif %}</a>
+                            <form method="post" action="{% url 'accounts:toggle_live' %}" class="d-grid">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                {% if user.profile.is_live_temporarily %}
+                                    <input type="hidden" name="action" value="stop">
+                                    <button type="submit" class="btn btn-success"><i class="bi bi-broadcast me-1"></i>Live 4h ON</button>
+                                {% else %}
+                                    <input type="hidden" name="action" value="go_live">
+                                    <button type="submit" class="btn btn-th-outline"><i class="bi bi-lightning-charge-fill me-1"></i>Go Live 4h</button>
+                                {% endif %}
+                            </form>
+                        </div>
                     </div>
                 </div>
 
                 {% if active_live_requests or active_live_tasks %}
-                <div class="row g-3 mt-2 pt-3 border-top">
+                <div class="row g-3 pt-3 border-top">
                     {% for lr in active_live_requests %}
                     <div class="col-md-6">
                         <div class="border rounded-3 p-3 bg-white d-flex justify-content-between align-items-center gap-2">
@@ -70,12 +53,12 @@
                                     {% if lr.accepted_helper %}
                                         Helper: {{ lr.accepted_helper.profile.display_name }} &bull; {{ lr.get_arrival_stage_display }}
                                     {% else %}
-                                        Radius: {{ lr.search_radius_km }} KM &bull; {{ lr.helpers_notified_count }} notified
+                                        {{ lr.search_radius_km }} KM &bull; {{ lr.helpers_notified_count }} notified
                                     {% endif %}
                                 </div>
                             </div>
                             <a href="{% url 'requests:detail' lr.pk %}" class="btn btn-sm btn-th-accent flex-shrink-0">
-                                {% if lr.accepted_helper %}Track Live &rarr;{% else %}View &rarr;{% endif %}
+                                {% if lr.accepted_helper %}Track Live &rarr;{% else %}Open &rarr;{% endif %}
                             </a>
                         </div>
                     </div>
@@ -94,219 +77,169 @@
                     {% endfor %}
                 </div>
                 {% endif %}
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 mt-3 border-top">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'accounts:nearby_settings' %}" class="btn btn-sm btn-link text-decoration-none px-0"><i class="bi bi-sliders me-1"></i>Nearby Radius &amp; GPS Settings</a>
+                        <button type="button" class="btn btn-sm btn-outline-primary d-none" data-enable-alerts-btn>
+                            <i class="bi bi-bell-fill me-1"></i>Enable Phone Alerts
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-dark d-none" data-install-pwa-btn>
+                            <i class="bi bi-phone-fill me-1"></i>Install App
+                        </button>
+                    </div>
+                    <a href="{% url 'safety:emergency' %}" class="small text-danger text-decoration-none fw-semibold"><i class="bi bi-telephone-fill me-1"></i>Emergency Numbers</a>
+                </div>
             </div>
 
-            <!-- Real Database Statistics -->
+            <!-- Zone 2: Clean Metrics + Online & Additional Help -->
             <div class="row g-3 mb-4">
-                <div class="col-6 col-md-4 col-xl">
+                <div class="col-6 col-lg-3">
                     <div class="th-card p-3 h-100">
-                        <div class="small text-muted">My Help Requests</div>
-                        <div class="fs-3 fw-bold text-primary">{{ summary.requests_count }}</div>
-                        <a href="{% url 'requests:my_requests' %}" class="small text-decoration-none">Manage &rarr;</a>
+                        <div class="small text-muted">My Requests</div>
+                        <div class="fs-4 fw-bold text-primary">{{ summary.requests_count }}</div>
+                        <a href="{% url 'requests:my_requests' %}" class="small text-decoration-none">Open &rarr;</a>
                     </div>
                 </div>
-                <div class="col-6 col-md-4 col-xl">
-                    <div class="th-card p-3 h-100">
-                        <div class="small text-muted">Offers Received</div>
-                        <div class="fs-3 fw-bold text-info">{{ summary.offers_received_count }}</div>
-                        <a href="{% url 'requests:my_requests' %}" class="small text-decoration-none">Review &rarr;</a>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl">
+                <div class="col-6 col-lg-3">
                     <div class="th-card p-3 h-100">
                         <div class="small text-muted">Help Given</div>
-                        <div class="fs-3 fw-bold text-warning">{{ summary.help_given_count }}</div>
+                        <div class="fs-4 fw-bold text-warning">{{ summary.help_given_count }}</div>
                         <a href="{% url 'offers:my_offers' %}" class="small text-decoration-none">My offers &rarr;</a>
                     </div>
                 </div>
-                <div class="col-6 col-md-6 col-xl">
+                <div class="col-6 col-lg-3">
                     <div class="th-card p-3 h-100">
-                        <div class="small text-muted">Completed Interactions</div>
-                        <div class="fs-3 fw-bold text-success">{{ summary.completed_interactions }}</div>
+                        <div class="small text-muted">Completed &amp; Reviews</div>
+                        <div class="fs-4 fw-bold text-success">{{ summary.completed_interactions }}</div>
                         <a href="{% url 'reviews:hub' %}" class="small text-decoration-none">Reviews ({{ summary.pending_reviews_count }}) &rarr;</a>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-xl">
+                <div class="col-6 col-lg-3">
                     <div class="th-card p-3 h-100">
-                        <div class="small text-muted">Appreciation Points</div>
-                        <div class="fs-3 fw-bold text-primary">{{ summary.appreciation_points }}</div>
-                        <a href="{% url 'appreciation:my_impact' %}" class="small text-decoration-none">Impact profile &rarr;</a>
+                        <div class="small text-muted">Community Impact</div>
+                        <div class="fs-4 fw-bold text-primary">{{ impact_summary.total_contributions }} <span class="fs-6 fw-normal text-muted">({{ impact_summary.free_contributions }}F / {{ impact_summary.paid_contributions }}P)</span></div>
+                        <a href="{% url 'appreciation:my_impact' %}" class="small text-decoration-none">Badges &amp; Certificates &rarr;</a>
                     </div>
                 </div>
             </div>
 
-            <!-- My Impact Profile Widget -->
             <div class="th-card p-4 mb-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
                     <div>
-                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>My Impact Profile</h2>
-                        <small class="text-muted">Every Help Matters — Free and Paid contributions count equally.</small>
+                        <h2 class="h5 fw-bold mb-0">Additional Online &amp; Skill Help</h2>
+                        <small class="text-muted">Search requests, ask for online guidance, or help based on your skills.</small>
                     </div>
-                    <a href="{% url 'appreciation:my_impact' %}" class="btn btn-th-outline btn-sm">Open Full Impact Profile</a>
-                </div>
-                <div class="row g-3 align-items-center">
-                    <div class="col-6 col-md-2">
-                        <div class="small text-muted">Contributions</div>
-                        <div class="fs-4 fw-bold text-primary">{{ impact_summary.total_contributions }}</div>
-                    </div>
-                    <div class="col-6 col-md-2">
-                        <div class="small text-muted">Free / Paid</div>
-                        <div class="fw-bold">{{ impact_summary.free_contributions }} / {{ impact_summary.paid_contributions }}</div>
-                    </div>
-                    <div class="col-6 col-md-2">
-                        <div class="small text-muted">People Helped</div>
-                        <div class="fs-4 fw-bold text-success">{{ impact_summary.people_helped }}</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="small text-muted">Current Level</div>
-                        {% if impact_summary.current_achievement %}
-                            <span class="badge-tier badge-tier-{{ impact_summary.current_achievement.level.badge_style }}">{{ impact_summary.current_achievement.level.title }}</span>
-                        {% else %}
-                            <span class="small fw-semibold text-muted">No badge yet</span>
-                        {% endif %}
-                    </div>
-                    <div class="col-md-3">
-                        {% if impact_summary.next_level %}
-                            <div class="d-flex justify-content-between small mb-1">
-                                <span>Next: {{ impact_summary.next_level.title }}</span>
-                                <span>{{ impact_summary.remaining_to_next }} left</span>
-                            </div>
-                            <div class="progress" style="height: 8px;">
-                                <div class="progress-bar bg-warning" style="width: {{ impact_summary.progress_percent }}%;"></div>
-                            </div>
-                        {% else %}
-                            <span class="small text-success fw-semibold">All milestones reached!</span>
-                        {% endif %}
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'requests:create' %}" class="btn btn-sm btn-th-primary"><i class="bi bi-plus-circle me-1"></i>Post Standard Help</a>
+                        <a href="{% url 'requests:browse' %}" class="btn btn-sm btn-th-outline">Explore Online Help</a>
+                        <a href="{% url 'accounts:helpers_directory' %}" class="btn btn-sm btn-th-outline">Find Helpers</a>
                     </div>
                 </div>
-            </div>
 
-            <!-- Recommended Help -->
-            <div class="th-card p-4 mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                        <h2 class="h5 fw-bold mb-0">Recommended Help Based on Your Skills</h2>
-                        <small class="text-muted">Open requests where your experience could make an immediate difference.</small>
+                <form method="get" action="{% url 'requests:browse' %}" class="mb-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="search" name="q" class="form-control border-start-0" placeholder="Search online requests by keyword, skill, or topic...">
+                        <button class="btn btn-th-outline px-3" type="submit">Search</button>
                     </div>
-                    <a href="{% url 'requests:offer_help' %}" class="small text-decoration-none fw-semibold">Browse All &rarr;</a>
-                </div>
+                </form>
+
                 {% if recommended_requests %}
-                    <div class="row g-3">
-                        {% for req in recommended_requests %}
-                        <div class="col-md-4">
-                            <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column">
-                                <span class="badge bg-white text-primary border align-self-start mb-2">{{ req.category.name }}</span>
-                                <h3 class="h6 fw-bold mb-1"><a href="{% url 'requests:detail' req.pk %}" class="text-decoration-none text-dark">{{ req.title }}</a></h3>
-                                <p class="small text-muted mb-3 flex-grow-1">{{ req.description|truncatewords:14 }}</p>
-                                <div class="d-flex justify-content-between align-items-center small">
-                                    <span class="text-muted">{{ req.get_service_type_display }}</span>
-                                    <a href="{% url 'requests:detail' req.pk %}" class="fw-semibold text-decoration-none">View &rarr;</a>
-                                </div>
-                            </div>
+                <div class="row g-3">
+                    {% for req in recommended_requests %}
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column">
+                            <span class="badge bg-white text-primary border align-self-start mb-2">{{ req.category.name }}</span>
+                            <h3 class="h6 fw-bold mb-1"><a href="{% url 'requests:detail' req.pk %}" class="text-decoration-none text-dark">{{ req.title }}</a></h3>
+                            <p class="small text-muted mb-2 flex-grow-1">{{ req.description|truncatewords:12 }}</p>
+                            <a href="{% url 'requests:detail' req.pk %}" class="small fw-semibold text-decoration-none">View Details &rarr;</a>
                         </div>
-                        {% endfor %}
                     </div>
-                {% else %}
-                    <p class="small text-muted mb-0">No matching open requests right now. <a href="{% url 'accounts:profile_edit' %}">Add skills to your profile</a> or explore all open requests.</p>
+                    {% endfor %}
+                </div>
                 {% endif %}
             </div>
 
-            <!-- Recent Activity & Lists -->
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="th-card p-4 h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h2 class="h5 fw-bold mb-0">My Recent Requests</h2>
-                            <a href="{% url 'requests:my_requests' %}" class="small">View All</a>
-                        </div>
-                        {% if my_requests %}
-                            <div class="list-group list-group-flush">
-                                {% for req in my_requests %}
-                                    <a href="{% url 'requests:detail' req.pk %}" class="list-group-item list-group-item-action px-0">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="fw-semibold">{{ req.title }}</span>
-                                            <span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
-                                        </div>
-                                        <small class="text-muted">{{ req.category.name }} &middot; {{ req.offer_count }} offer{{ req.offer_count|pluralize }}</small>
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted small mb-0">You haven't posted any help requests yet.</p>
-                        {% endif %}
-                    </div>
+            <!-- Zone 3: Unified Tabbed Activity Card -->
+            <div class="th-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="h5 fw-bold mb-0">My Activity &amp; Messages</h2>
+                    <ul class="nav nav-pills nav-fill gap-1" id="dashboardActivityTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active py-1 px-3 small fw-semibold" id="tab-req-btn" data-bs-toggle="pill" data-bs-target="#tab-req" type="button" role="tab">Requests</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1 px-3 small fw-semibold" id="tab-off-btn" data-bs-toggle="pill" data-bs-target="#tab-off" type="button" role="tab">Offers</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1 px-3 small fw-semibold" id="tab-conn-btn" data-bs-toggle="pill" data-bs-target="#tab-conn" type="button" role="tab">Chats</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-1 px-3 small fw-semibold" id="tab-notif-btn" data-bs-toggle="pill" data-bs-target="#tab-notif" type="button" role="tab">Alerts</button>
+                        </li>
+                    </ul>
                 </div>
 
-                <div class="col-lg-6">
-                    <div class="th-card p-4 h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h2 class="h5 fw-bold mb-0">My Recent Offers</h2>
-                            <a href="{% url 'offers:my_offers' %}" class="small">View All</a>
-                        </div>
-                        {% if my_offers %}
-                            <div class="list-group list-group-flush">
-                                {% for offer in my_offers %}
-                                    <a href="{% url 'requests:detail' offer.help_request.pk %}" class="list-group-item list-group-item-action px-0">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="fw-semibold">{{ offer.help_request.title }}</span>
-                                            <span class="badge bg-light text-dark border">{{ offer.get_status_display }}</span>
-                                        </div>
-                                        <small class="text-muted">{{ offer.help_request.category.name }} &middot; {{ offer.created_at|timesince }} ago</small>
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted small mb-0">You haven't offered help yet. Explore <a href="{% url 'requests:offer_help' %}">open requests</a>!</p>
-                        {% endif %}
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tab-req" role="tabpanel">
+                        {% for req in my_requests %}
+                            <a href="{% url 'requests:detail' req.pk %}" class="list-group-item list-group-item-action px-0 py-2 border-bottom d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">{{ req.title }}</div>
+                                    <small class="text-muted">{{ req.category.name }} &middot; {{ req.offer_count }} offer{{ req.offer_count|pluralize }}</small>
+                                </div>
+                                <span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
+                            </a>
+                        {% empty %}
+                            <p class="text-muted small mb-0">No help requests yet.</p>
+                        {% endfor %}
+                        <div class="mt-2"><a href="{% url 'requests:my_requests' %}" class="small text-decoration-none">Manage all requests &rarr;</a></div>
                     </div>
-                </div>
 
-                <div class="col-lg-6">
-                    <div class="th-card p-4 h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h2 class="h5 fw-bold mb-0">Recent Connections</h2>
-                            <a href="{% url 'messaging:inbox' %}" class="small">Inbox</a>
-                        </div>
-                        {% if active_connections %}
-                            <div class="list-group list-group-flush">
-                                {% for conn in active_connections %}
-                                    <a href="{% url 'messaging:conversation' conn.pk %}" class="list-group-item list-group-item-action px-0">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="fw-semibold">{{ conn.help_request.title }}</span>
-                                            <span class="badge {{ conn.help_request.status_badge_class }}">{{ conn.help_request.get_status_display }}</span>
-                                        </div>
-                                        <small class="text-muted">
-                                            {% if conn.seeker == user %}Helper: {{ conn.helper.profile.display_name }}{% else %}Seeker: {{ conn.seeker.profile.display_name }}{% endif %}
-                                        </small>
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        {% else %}
+                    <div class="tab-pane fade" id="tab-off" role="tabpanel">
+                        {% for offer in my_offers %}
+                            <a href="{% url 'requests:detail' offer.help_request.pk %}" class="list-group-item list-group-item-action px-0 py-2 border-bottom d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">{{ offer.help_request.title }}</div>
+                                    <small class="text-muted">{{ offer.help_request.category.name }} &middot; {{ offer.created_at|timesince }} ago</small>
+                                </div>
+                                <span class="badge bg-light text-dark border">{{ offer.get_status_display }}</span>
+                            </a>
+                        {% empty %}
+                            <p class="text-muted small mb-0">No offers submitted yet.</p>
+                        {% endfor %}
+                        <div class="mt-2"><a href="{% url 'offers:my_offers' %}" class="small text-decoration-none">View all offers &rarr;</a></div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-conn" role="tabpanel">
+                        {% for conn in active_connections %}
+                            <a href="{% url 'messaging:conversation' conn.pk %}" class="list-group-item list-group-item-action px-0 py-2 border-bottom d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">{{ conn.help_request.title }}</div>
+                                    <small class="text-muted">{% if conn.seeker == user %}Helper: {{ conn.helper.profile.display_name }}{% else %}Seeker: {{ conn.seeker.profile.display_name }}{% endif %}</small>
+                                </div>
+                                <span class="badge {{ conn.help_request.status_badge_class }}">{{ conn.help_request.get_status_display }}</span>
+                            </a>
+                        {% empty %}
                             <p class="text-muted small mb-0">No active connections yet.</p>
-                        {% endif %}
+                        {% endfor %}
+                        <div class="mt-2"><a href="{% url 'messaging:inbox' %}" class="small text-decoration-none">Open Messages Inbox &rarr;</a></div>
                     </div>
-                </div>
 
-                <div class="col-lg-6">
-                    <div class="th-card p-4 h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h2 class="h5 fw-bold mb-0">Recent Activity &amp; Notifications</h2>
-                            <a href="{% url 'notifications:list' %}" class="small">View All</a>
-                        </div>
-                        {% if recent_notifications %}
-                            <div class="list-group list-group-flush">
-                                {% for n in recent_notifications %}
-                                    <a href="{% url 'notifications:mark_read' n.pk %}" class="list-group-item list-group-item-action px-0">
-                                        <div class="d-flex justify-content-between gap-2">
-                                            <span class="{% if not n.is_read %}fw-bold{% endif %} small">{{ n.title }}</span>
-                                            <small class="text-muted flex-shrink-0">{{ n.created_at|timesince }} ago</small>
-                                        </div>
-                                    </a>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="text-muted small mb-0">No notifications yet.</p>
-                        {% endif %}
+                    <div class="tab-pane fade" id="tab-notif" role="tabpanel">
+                        {% for n in recent_notifications %}
+                            <a href="{% url 'notifications:mark_read' n.pk %}" class="list-group-item list-group-item-action px-0 py-2 border-bottom">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold small {% if not n.is_read %}text-primary{% endif %}">{{ n.title }}</span>
+                                    <small class="text-muted">{{ n.created_at|timesince }} ago</small>
+                                </div>
+                                <small class="text-muted">{{ n.message|truncatewords:14 }}</small>
+                            </a>
+                        {% empty %}
+                            <p class="text-muted small mb-0">You're all caught up!</p>
+                        {% endfor %}
+                        <div class="mt-2"><a href="{% url 'notifications:list' %}" class="small text-decoration-none">All notifications &rarr;</a></div>
                     </div>
                 </div>
             </div>

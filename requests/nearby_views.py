@@ -1,5 +1,6 @@
 from datetime import timedelta
 import json
+import secrets
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -342,6 +343,7 @@ def _finalize_helper_selection(help_request, alert, selected_helper):
     """Atomically bind selected helper, create connection, and unlock exact location for them only."""
     now = timezone.now()
     with transaction.atomic():
+        pin_code = f'{secrets.randbelow(10000):04d}'
         claimed = HelpRequest.objects.filter(
             pk=help_request.pk,
             is_nearby_request=True,
@@ -351,6 +353,8 @@ def _finalize_helper_selection(help_request, alert, selected_helper):
         ).update(
             accepted_helper=selected_helper,
             status=HelpRequest.STATUS_HELPER_ACCEPTED,
+            arrival_pin=pin_code,
+            arrival_pin_verified=False,
             updated_at=now,
         )
         if claimed == 0:
@@ -628,6 +632,8 @@ def _build_tracking_payload(help_request):
         'eta_minutes': eta_minutes,
         'arrival_stage': help_request.arrival_stage or HelpRequest.ARRIVAL_ACCEPTED,
         'arrival_stage_label': help_request.get_arrival_stage_display(),
+        'arrival_pin_verified': bool(help_request.arrival_pin_verified),
+        'landmark_note': help_request.landmark_note or '',
         'request_status': help_request.status,
         'request_status_label': help_request.get_status_display(),
         'updated_seconds_ago': updated_seconds_ago,
@@ -781,3 +787,67 @@ def nearby_tracking_update_view(request, pk):
             )
 
     return JsonResponse(_build_tracking_payload(help_request))
+
+
+@login_required
+@require_POST
+def nearby_verify_pin_view(request, pk):
+    """Allow the accepted helper to enter the requester's 4-digit Safe Arrival PIN."""
+    help_request = get_object_or_404(
+        HelpRequest.objects.select_related('seeker', 'accepted_helper'),
+        pk=pk,
+        is_nearby_request=True,
+        is_active=True,
+    )
+    if help_request.accepted_helper_id != request.user.pk:
+        return HttpResponseForbidden('Only the selected helper can verify the arrival PIN.')
+    if not help_request.arrival_pin:
+        messages.error(request, 'No arrival PIN is active for this request.')
+        return redirect('requests:detail', pk=help_request.pk)
+
+    submitted_pin = (request.POST.get('pin') or '').strip()
+    if secrets.compare_digest(submitted_pin, help_request.arrival_pin):
+        update_fields = ['arrival_pin_verified', 'arrival_stage', 'updated_at']
+        help_request.arrival_pin_verified = True
+        help_request.arrival_stage = HelpRequest.ARRIVAL_ARRIVED
+        if help_request.status == HelpRequest.STATUS_HELPER_ACCEPTED:
+            help_request.status = HelpRequest.STATUS_IN_PROGRESS
+            update_fields.append('status')
+        help_request.save(update_fields=update_fields)
+        create_notification(
+            recipient=help_request.seeker,
+            actor=request.user,
+            notification_type='status_changed',
+            title='Safe Arrival PIN Verified!',
+            message=f'{request.user.profile.display_name} verified your Safe Arrival PIN for "{help_request.title}".',
+            link=f'/requests/{help_request.pk}/',
+        )
+        messages.success(request, 'Safe Arrival PIN verified! Help is now marked In Progress.')
+    else:
+        messages.error(request, 'Incorrect 4-digit arrival PIN. Please ask the requester to confirm their PIN.')
+
+    return redirect('requests:detail', pk=help_request.pk)
+
+
+@login_required
+@require_POST
+def nearby_switch_to_online_view(request, pk):
+    """Allow a requester to open an unaccepted nearby request to global online helpers without exposing GPS."""
+    help_request = get_object_or_404(
+        HelpRequest,
+        pk=pk,
+        seeker=request.user,
+        is_nearby_request=True,
+        is_active=True,
+    )
+    if help_request.accepted_helper_id:
+        messages.info(request, 'A helper has already been selected for this request.')
+        return redirect('requests:detail', pk=help_request.pk)
+
+    help_request.allow_online_fallback = True
+    help_request.save(update_fields=['allow_online_fallback', 'updated_at'])
+    messages.success(
+        request,
+        'Your request is now also open to Online Helpers worldwide (your GPS coordinates remain private).',
+    )
+    return redirect('requests:detail', pk=help_request.pk)

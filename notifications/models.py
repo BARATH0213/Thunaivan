@@ -94,3 +94,26 @@ class AdminNotification(models.Model):
 
     def __str__(self):
         return f'AdminNotification: {self.title}'
+
+
+class PushSubscription(models.Model):
+    """Stores browser Web Push / PWA alert subscriptions for instant local & online alerts."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='push_subscriptions',
+    )
+    endpoint = models.URLField(max_length=500, unique=True)
+    p256dh = models.CharField(max_length=255, blank=True)
+    auth = models.CharField(max_length=255, blank=True)
+    user_agent = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f'PushSubscription({self.user.username})'

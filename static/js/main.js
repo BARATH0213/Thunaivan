@@ -188,4 +188,107 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
     });
+
+    // ---------- PWA Service Worker, Install Prompt & Browser Alerts ----------
+    const bodyEl = document.body;
+    const isAuthenticated = bodyEl && bodyEl.getAttribute('data-auth') === '1';
+    const pushSubUrl = bodyEl ? bodyEl.getAttribute('data-push-sub-url') : '';
+    const unreadUrl = bodyEl ? bodyEl.getAttribute('data-unread-url') : '';
+    let swRegistration = null;
+    let deferredInstallPrompt = null;
+
+    function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+            .register('/sw.js', { scope: '/' })
+            .then(function (reg) { swRegistration = reg; })
+            .catch(function () {});
+    }
+
+    const installBtns = document.querySelectorAll('[data-install-pwa-btn]');
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtns.forEach(function (btn) { btn.classList.remove('d-none'); });
+    });
+
+    installBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(function () {
+                deferredInstallPrompt = null;
+                btn.classList.add('d-none');
+            });
+        });
+    });
+
+    const alertBtns = document.querySelectorAll('[data-enable-alerts-btn]');
+    if (isAuthenticated && 'Notification' in window) {
+        if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+            alertBtns.forEach(function (btn) { btn.classList.remove('d-none'); });
+        }
+        alertBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                Notification.requestPermission().then(function (perm) {
+                    if (perm === 'granted') {
+                        alertBtns.forEach(function (b) { b.classList.add('d-none'); });
+                        if (pushSubUrl) {
+                            fetch(pushSubUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': getCsrfToken()
+                                },
+                                body: JSON.stringify({
+                                    endpoint: 'browser://thunaivan/' + (window.location.hostname || 'web')
+                                })
+                            }).catch(function () {});
+                        }
+                        if (swRegistration && swRegistration.showNotification) {
+                            swRegistration.showNotification('THUNAIVAN Alerts Enabled', {
+                                body: 'You will now receive instant alerts for nearby requests & helper updates.',
+                                icon: '/static/images/icon-192x192.png'
+                            });
+                        }
+                    }
+                });
+            });
+        });
+
+        // Poll lightweight unread notification feed when permission is granted
+        if (unreadUrl && Notification.permission === 'granted') {
+            const checkNewAlerts = function () {
+                fetch(unreadUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (!data || !data.items || !data.items.length) return;
+                        let seenId = 0;
+                        try { seenId = parseInt(window.sessionStorage.getItem('thLastAlertId') || '0', 10); } catch (e) {}
+                        const latest = data.items[0];
+                        if (latest && latest.id > seenId) {
+                            try { window.sessionStorage.setItem('thLastAlertId', String(latest.id)); } catch (e) {}
+                            if (seenId > 0) {
+                                if (swRegistration && swRegistration.showNotification) {
+                                    swRegistration.showNotification(latest.title, {
+                                        body: latest.message,
+                                        icon: '/static/images/icon-192x192.png',
+                                        data: { url: latest.link }
+                                    });
+                                } else {
+                                    new Notification(latest.title, { body: latest.message });
+                                }
+                            }
+                        }
+                    })
+                    .catch(function () {});
+            };
+            checkNewAlerts();
+            window.setInterval(checkNewAlerts, 30000);
+        }
+    }
 });

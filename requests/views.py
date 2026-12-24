@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import quote
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -157,9 +158,10 @@ def community_board_view(request):
     )
     open_requests = (
         HelpRequest.objects.filter(
+            Q(is_nearby_request=False)
+            | Q(allow_online_fallback=True, accepted_helper__isnull=True),
             is_active=True,
             seeker__is_active=True,
-            is_nearby_request=False,
             status__in=[HelpRequest.STATUS_OPEN, HelpRequest.STATUS_OFFERS_RECEIVED],
         )
         .select_related('category', 'seeker', 'seeker__profile')
@@ -180,7 +182,10 @@ def browse_requests_view(request):
     expire_stale_nearby_requests()
     base_qs = (
         HelpRequest.objects.filter(
-            is_active=True, seeker__is_active=True, is_nearby_request=False
+            Q(is_nearby_request=False)
+            | Q(allow_online_fallback=True, accepted_helper__isnull=True),
+            is_active=True,
+            seeker__is_active=True,
         )
         .select_related('category', 'seeker', 'seeker__profile')
         .annotate(offer_count=Count('offers'))
@@ -219,9 +224,10 @@ def offer_help_view(request):
     expire_stale_nearby_requests()
     base_qs = (
         HelpRequest.objects.filter(
+            Q(is_nearby_request=False)
+            | Q(allow_online_fallback=True, accepted_helper__isnull=True),
             is_active=True,
             seeker__is_active=True,
-            is_nearby_request=False,
             status__in=[HelpRequest.STATUS_OPEN, HelpRequest.STATUS_OFFERS_RECEIVED],
         )
         .select_related('category', 'seeker', 'seeker__profile')
@@ -345,10 +351,21 @@ def request_detail_view(request, pk):
             nearby_alerts = help_request.nearby_alerts.select_related(
                 'helper', 'helper__profile'
             ).order_by('distance_km')
+            if help_request.allow_online_fallback:
+                offers = (
+                    help_request.offers.select_related('helper', 'helper__profile')
+                    .order_by('-created_at')
+                )
         elif request.user.is_authenticated:
             user_nearby_alert = NearbyHelperAlert.objects.filter(
                 help_request=help_request, helper=request.user
             ).first()
+            if help_request.allow_online_fallback and not help_request.accepted_helper:
+                user_offer = HelpOffer.objects.filter(
+                    help_request=help_request, helper=request.user
+                ).first()
+                if not user_offer and help_request.is_accepting_offers:
+                    offer_form = HelpOfferForm()
     elif is_owner:
         offers = (
             help_request.offers.select_related('helper', 'helper__profile')
@@ -373,6 +390,18 @@ def request_detail_view(request, pk):
     is_authorized_helper = bool(
         request.user.is_authenticated and request.user == help_request.accepted_helper
     )
+    req_url = request.build_absolute_uri()
+    share_area = (
+        help_request.community_chapter
+        or help_request.location
+        or help_request.country
+        or 'your area'
+    )
+    wa_text = (
+        f'THUNAIVAN Help Request: "{help_request.title}" ({help_request.category.name}) '
+        f'near {share_area}. Can you help? View details: {req_url}'
+    )
+    whatsapp_share_url = f'https://wa.me/?text={quote(wa_text)}'
 
     return render(
         request,
@@ -393,6 +422,7 @@ def request_detail_view(request, pk):
             'can_access_chat': can_access_chat,
             'can_view_exact_location': can_view_exact_location,
             'is_authorized_helper': is_authorized_helper,
+            'whatsapp_share_url': whatsapp_share_url,
         },
     )
 

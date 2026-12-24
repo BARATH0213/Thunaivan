@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, ProtectedError, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -1053,3 +1054,24 @@ def uat_gate_view(request):
         error = 'Invalid UAT tester access code.'
 
     return render(request, 'core/uat_gate.html', {'error': error})
+
+
+@require_POST
+def set_language_view(request):
+    """Switch active UI language between English ('en') and Tamil ('ta')."""
+    lang = (request.POST.get('lang') or 'en').strip().lower()
+    request.session['th_lang'] = 'ta' if lang == 'ta' else 'en'
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or '/'
+    if not str(next_url).startswith('/'):
+        next_url = '/'
+    return redirect(next_url)
+
+
+def service_worker_view(request):
+    """Serve PWA service worker from root scope /sw.js."""
+    sw_path = settings.BASE_DIR / 'static' / 'sw.js'
+    content = sw_path.read_text(encoding='utf-8') if sw_path.exists() else ''
+    response = HttpResponse(content, content_type='application/javascript; charset=utf-8')
+    response['Service-Worker-Allowed'] = '/'
+    response['Cache-Control'] = 'no-cache, max-age=0'
+    return response
